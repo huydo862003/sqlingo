@@ -209,8 +209,8 @@ importers:
         specifier: ^3.0.3
         version: 3.0.3
       '@hdnax/nuclint':
-        specifier: ^0.17.5
-        version: 0.17.5(6a9c910709e785e92b90a6d42f20aa9e)
+        specifier: ^0.18.1
+        version: 0.18.1(6a9c910709e785e92b90a6d42f20aa9e)
       eslint:
         specifier: ^10.14.0
         version: 10.14.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -909,8 +909,8 @@ packages:
       pinia: ^4.0.3
       vue: ^3.5.42
 
-  '@hdnax/nuclint@0.17.5':
-    resolution: {integrity: sha512-E7X7Gses+8ObHErsWxb+bmKFaDwlDRQshFR2OFmDrlgGj/I3W+SwCHnh74B1kL3cFCaW9LOSClPP+zr+zMKcSA==}
+  '@hdnax/nuclint@0.18.1':
+    resolution: {integrity: sha512-N+F9s2QWtpDCg8QmtBeDtT/CDWh3vouC2K+Q4E0EVZY8+NMlpA9m0jUoTwVRv0I/HmalKjoEChN96mLT3xj7lg==}
     peerDependencies:
       '@stylistic/eslint-plugin': ^5.10.0
       eslint: ^10.9.1
@@ -4455,7 +4455,7 @@ snapshots:
       - '@nuxt/kit'
       - eslint
 
-  '@hdnax/nuclint@0.17.5(6a9c910709e785e92b90a6d42f20aa9e)':
+  '@hdnax/nuclint@0.18.1(6a9c910709e785e92b90a6d42f20aa9e)':
     dependencies:
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))
       eslint: 10.14.0(jiti@2.7.0)(supports-color@7.2.0)
