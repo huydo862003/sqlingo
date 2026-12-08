@@ -326,11 +326,7 @@ function derivedTableValuesToUnnest (this: Generator, expression: ValuesExpr): s
 function returnsPropertySql (this: Generator, expression: ReturnsPropertyExpr): string {
   let thisExpr: string | Expression | undefined = expression.args.this;
 
-  if (thisExpr instanceof SchemaExpr) {
-    thisExpr = `${this.sql(thisExpr, 'this')} <${this.expressions(thisExpr)}>`;
-  } else {
-    thisExpr = this.sql(thisExpr);
-  }
+  thisExpr = thisExpr instanceof SchemaExpr ? `${this.sql(thisExpr, 'this')} <${this.expressions(thisExpr)}>` : this.sql(thisExpr);
 
   return `RETURNS ${thisExpr}`;
 }
@@ -1380,11 +1376,11 @@ export class BigQueryParser extends Parser {
     this.matchTextSeq('TABLE');
 
     // Certain functions like ML.FORECAST require a STRUCT argument but not a TABLE/SELECT one
-    const expression = !this.match(TokenType.STRUCT, {
+    const expression = this.match(TokenType.STRUCT, {
       advance: false,
     })
-      ? this.parseTable()
-      : undefined;
+      ? undefined
+      : this.parseTable();
 
     this.match(TokenType.COMMA);
 

@@ -669,10 +669,7 @@ export function moveCtesToTopLevel<T extends Expression> (expression: T): T {
   for (const innerWith of expression.findAll(WithExpr)) {
     if (innerWith.parent === expression) continue;
 
-    if (!topLevelWith) {
-      topLevelWith = innerWith.pop();
-      expression.setArgKey('with', topLevelWith);
-    } else {
+    if (topLevelWith) {
       if (innerWith.recursive) topLevelWith.setArgKey('recursive', true);
       const parentCte = innerWith.findAncestor(CteExpr);
 
@@ -691,6 +688,9 @@ export function moveCtesToTopLevel<T extends Expression> (expression: T): T {
           ...filterInstanceOf(innerExprs ?? [], Expression),
         ]);
       }
+    } else {
+      topLevelWith = innerWith.pop();
+      expression.setArgKey('with', topLevelWith);
     }
   }
 
@@ -923,9 +923,9 @@ export function explodeProjectionToUnnest (
           expression.join(
             alias(
               new UnnestExpr({
-                expressions: explodeArg !== undefined
-                  ? [explodeArg instanceof Expression ? explodeArg.copy() : explodeArg]
-                  : undefined,
+                expressions: explodeArg === undefined
+                  ? undefined
+                  : [explodeArg instanceof Expression ? explodeArg.copy() : explodeArg],
                 offset: new IdentifierExpr({
                   this: posAlias,
                   quoted: false,

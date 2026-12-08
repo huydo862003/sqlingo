@@ -428,13 +428,11 @@ export class TeradataParser extends Parser {
     let queryBandString: Expression | undefined;
 
     // Handle both string literals and NONE keyword
-    if (this.matchTextSeq('NONE')) {
-      queryBandString = new VarExpr({
+    queryBandString = this.matchTextSeq('NONE')
+      ? new VarExpr({
         this: 'NONE',
-      });
-    } else {
-      queryBandString = this.parseString();
-    }
+      })
+      : this.parseString();
 
     const update = this.matchTextSeq('UPDATE');
 

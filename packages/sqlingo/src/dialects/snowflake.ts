@@ -698,17 +698,17 @@ function unqualifyPivotColumns (expression: Expression): Expression {
   if (expression instanceof PivotExpr) {
     if (expression.args.unpivot) {
       return unqualifyColumns(expression);
-    } else {
-      expression.args.fields?.forEach((field) => {
-        const fieldExpr = seqGet(field?.args.expressions || [], 0);
-
-        if (fieldExpr instanceof PivotAnyExpr) {
-          const unqualifiedFieldExpr = unqualifyColumns(fieldExpr);
-
-          field?.setArgKey('expressions', [unqualifiedFieldExpr], 0);
-        }
-      });
     }
+    expression.args.fields?.forEach((field) => {
+      const fieldExpr = seqGet(field?.args.expressions || [], 0);
+
+      if (fieldExpr instanceof PivotAnyExpr) {
+        const unqualifiedFieldExpr = unqualifyColumns(fieldExpr);
+
+        field?.setArgKey('expressions', [unqualifiedFieldExpr], 0);
+      }
+    });
+
   }
 
   return expression;
@@ -976,7 +976,12 @@ function qualifyUnnestedColumns (expression: Expression): Expression {
 
     const unnestAlias = unnest.args.alias;
 
-    if (!unnestAlias) {
+    if (unnestAlias) {
+      const narrowedUnnestAlias = narrowInstanceOf(unnestAlias, TableAliasExpr);
+      const aliasColumns = narrowedUnnestAlias?.args.columns || [];
+
+      unnestIdentifier = narrowedUnnestAlias?.args.this || seqGet(aliasColumns, 0);
+    } else {
       const aliasName = findNewName(takenSourceNames, 'value');
 
       takenSourceNames.add(aliasName);
@@ -987,11 +992,6 @@ function qualifyUnnestedColumns (expression: Expression): Expression {
 
       scope.replace(unnest, aliasedUnnest);
       unnestIdentifier = narrowInstanceOf(aliasedUnnest.args.alias, TableAliasExpr)?.args.columns?.[0];
-    } else {
-      const narrowedUnnestAlias = narrowInstanceOf(unnestAlias, TableAliasExpr);
-      const aliasColumns = narrowedUnnestAlias?.args.columns || [];
-
-      unnestIdentifier = narrowedUnnestAlias?.args.this || seqGet(aliasColumns, 0);
     }
 
     if (!(unnestIdentifier instanceof IdentifierExpr)) return origExpression;
@@ -1115,16 +1115,14 @@ function buildRound (args: Expression[]): RoundExpr {
   for (const arg of args) {
     if (arg instanceof KwargExpr) {
       const key = arg.args.this?.name.toUpperCase();
-      const roundKey = key !== undefined ? kwargMap[key] : undefined;
+      const roundKey = key === undefined ? undefined : kwargMap[key];
 
       if (roundKey) {
         roundArgs[roundKey] = arg.args.expression;
       }
-    } else {
-      if (positionalIdx < positionalKeys.length) {
-        roundArgs[positionalKeys[positionalIdx]] = arg;
-        positionalIdx++;
-      }
+    } else if (positionalIdx < positionalKeys.length) {
+      roundArgs[positionalKeys[positionalIdx]] = arg;
+      positionalIdx++;
     }
   }
 
@@ -1155,7 +1153,7 @@ function buildGenerator (args: Expression[]): GeneratorExpr {
 
     if (arg instanceof KwargExpr) {
       const key = arg.args.this?.name.toUpperCase();
-      const genKey = key !== undefined ? kwargMap[key] : undefined;
+      const genKey = key === undefined ? undefined : kwargMap[key];
 
       if (genKey) {
         genArgs[genKey] = arg.args.expression;
@@ -2787,13 +2785,11 @@ class SnowflakeParser extends Parser {
     this.match(TokenType.EQ);
     let expressions: Expression[];
 
-    if (this.match(TokenType.L_PAREN, {
+    expressions = this.match(TokenType.L_PAREN, {
       advance: false,
-    })) {
-      expressions = this.parseWrappedOptions();
-    } else {
-      expressions = [this.parseFormatName()];
-    }
+    })
+      ? this.parseWrappedOptions()
+      : [this.parseFormatName()];
 
     return this.expression(FileFormatPropertyExpr, {
       expressions,

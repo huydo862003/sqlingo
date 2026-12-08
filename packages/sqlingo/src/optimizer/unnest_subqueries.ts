@@ -471,11 +471,7 @@ function decorrelate (
       parentPredicate = replace(parentPredicate, `ARRAY_ANY(${aliasExpr}, _x -> ${predicateExpr})`);
     }
   } else if (parentPredicate instanceof InExpr) {
-    if (exprInGroupBy(value.args.this as Expression)) {
-      parentPredicate = replace(parentPredicate, `${other} = ${aliasExpr}`);
-    } else {
-      parentPredicate = replace(parentPredicate, `ARRAY_ANY(${aliasExpr}, _x -> _x = ${parentPredicate.args.this})`);
-    }
+    parentPredicate = exprInGroupBy(value.args.this as Expression) ? replace(parentPredicate, `${other} = ${aliasExpr}`) : replace(parentPredicate, `ARRAY_ANY(${aliasExpr}, _x -> _x = ${parentPredicate.args.this})`);
   } else {
     if (isSubqueryProjection && select.parent?.alias) {
       aliasExpr = alias(aliasExpr, select.parent.alias, {
@@ -489,7 +485,7 @@ function decorrelate (
       const removeAggs = (node: Expression): Expression => {
         if (node instanceof CountExpr) {
           return LiteralExpr.number(0);
-        } else if (node instanceof AggFuncExpr) {
+        } if (node instanceof AggFuncExpr) {
           return null_();
         }
 

@@ -999,7 +999,7 @@ export class OracleGenerator extends Generator {
   }
 
   public intoSql (expression: IntoExpr): string {
-    const into = !expression.args.bulkCollect ? 'INTO' : 'BULK COLLECT INTO';
+    const into = expression.args.bulkCollect ? 'BULK COLLECT INTO' : 'INTO';
 
     if (expression.args.this) {
       return `${this.seg(into)} ${this.sql(expression, 'this')}`;

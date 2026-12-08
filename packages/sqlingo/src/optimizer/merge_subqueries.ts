@@ -536,11 +536,7 @@ function mergeJoins (outerScope: Scope, innerScope: Scope, fromOrJoin: FromOrJoi
     // Maintain join order
     let position: number;
 
-    if (fromOrJoin instanceof FromExpr) {
-      position = 0;
-    } else {
-      position = outerJoins.indexOf(fromOrJoin) + 1;
-    }
+    position = fromOrJoin instanceof FromExpr ? 0 : outerJoins.indexOf(fromOrJoin) + 1;
 
     outerJoins.splice(position, 0, ...newJoins);
     (outerScope.expression as SelectExpr).setArgKey('joins', outerJoins);

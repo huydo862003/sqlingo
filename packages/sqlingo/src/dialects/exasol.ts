@@ -386,7 +386,7 @@ function groupByAll (expression: Expression): Expression {
 
   const groupPositions = (expression.args.expressions ?? [])
     .map((proj: Expression, i: number) =>
-      !proj.find(AggFuncExpr) ? LiteralExpr.number(i + 1) : undefined)
+      proj.find(AggFuncExpr) ? undefined : LiteralExpr.number(i + 1))
     .filter((x): x is LiteralExpr | NegExpr => Boolean(x));
 
   if (groupPositions.length === 0) {

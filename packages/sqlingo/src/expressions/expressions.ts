@@ -307,7 +307,7 @@ export class Expression implements
     if (this instanceof NegExpr) {
       const inner = (this.args.this as Expression).toValue();
 
-      return typeof inner === 'number' ? -inner : inner !== undefined ? -Number(inner) : undefined;
+      return typeof inner === 'number' ? -inner : inner === undefined ? undefined : -Number(inner);
     }
     throw new Error(`${this.constructor.name} cannot be converted to a JavaScript value.`);
   }
@@ -2353,9 +2353,9 @@ export class QueryExpr extends Expression {
   ): UnionExpr | undefined {
     return union([
       this,
-      ...(expressions !== undefined
-        ? ensureList<ExpressionValue>(expressions)
-        : []),
+      ...(expressions === undefined
+        ? []
+        : ensureList<ExpressionValue>(expressions)),
     ], {
       ...options,
       distinct: options.distinct ?? true,
@@ -2419,9 +2419,9 @@ export class QueryExpr extends Expression {
   ): ExceptExpr | undefined {
     return except([
       this,
-      ...(expressions !== undefined
-        ? Array.from(ensureList<ExpressionValue>(expressions))
-        : []),
+      ...(expressions === undefined
+        ? []
+        : Array.from(ensureList<ExpressionValue>(expressions))),
     ], {
       ...options,
       distinct: options.distinct ?? true,
@@ -7484,9 +7484,9 @@ export class DataTypeExpr extends Expression {
               kind: dtype,
               ...kwargs,
             });
-          } else {
-            throw e;
           }
+          throw e;
+
         } else {
           throw e;
         }
@@ -7549,16 +7549,12 @@ export class DataTypeExpr extends Expression {
 
       let matches: boolean;
 
-      if (
-        otherType?.args.expressions
+      matches = otherType?.args.expressions
         || (checkNullable && (selfIsNullable || otherIsNullable))
         || this.args.this === DataTypeExprKind.USERDEFINED
         || otherType?.args.this === DataTypeExprKind.USERDEFINED
-      ) {
-        matches = this.equals(otherType);
-      } else {
-        matches = this.args.this === otherType?.args.this;
-      }
+        ? this.equals(otherType)
+        : this.args.this === otherType?.args.this;
 
       if (matches) {
         return true;
@@ -14318,9 +14314,9 @@ export class SelectExpr extends QueryExpr {
     const {
       dialect, copy = true,
     } = options;
-    const hints = _hints !== undefined
-      ? Array.from(ensureList<ExpressionValue>(_hints))
-      : [];
+    const hints = _hints === undefined
+      ? []
+      : Array.from(ensureList<ExpressionValue>(_hints));
     const hintExprs = hints.map((h) =>
       maybeParse(h, {
         dialect,
@@ -14979,15 +14975,15 @@ export class FuncExpr extends ConditionExpr {
       argsDict[allArgKeys[allArgKeys.length - 1]] = args.slice(numNonVar);
 
       return new this(argsDict as FuncExprArgs) as InstanceType<T>;
-    } else {
-      const argsDict: Record<string, unknown> = {};
-
-      for (let i = 0; i < allArgKeys.length; i++) {
-        argsDict[allArgKeys[i]] = args[i];
-      }
-
-      return new this(argsDict as FuncExprArgs) as InstanceType<T>;
     }
+    const argsDict: Record<string, unknown> = {};
+
+    for (let i = 0; i < allArgKeys.length; i++) {
+      argsDict[allArgKeys[i]] = args[i];
+    }
+
+    return new this(argsDict as FuncExprArgs) as InstanceType<T>;
+
   }
 
   static _sqlNames: string[] = [];
@@ -25263,7 +25259,7 @@ export class JsonExtractExpr extends multiInherit(BinaryExpr, FuncExpr) {
   }
 
   get outputName (): string {
-    return !this.args.expressions ? (this.args.expression as Expression | undefined)?.outputName ?? '' : '';
+    return this.args.expressions ? '' : (this.args.expression as Expression | undefined)?.outputName ?? '';
   }
 }
 
@@ -34050,35 +34046,33 @@ export function column (
 
   let colIdent: IdentifierExpr | StarExpr | undefined;
 
-  if (col instanceof StarExpr) {
-    colIdent = col;
-  } else {
-    colIdent = toIdentifier(col, {
+  colIdent = col instanceof StarExpr
+    ? col
+    : toIdentifier(col, {
       quoted,
       copy,
     });
-  }
 
   const columnExpr: ColumnExpr = new ColumnExpr({
     this: colIdent,
-    table: table !== undefined
-      ? toIdentifier(table, {
+    table: table === undefined
+      ? undefined
+      : toIdentifier(table, {
         quoted,
         copy,
-      })
-      : undefined,
-    db: db !== undefined
-      ? toIdentifier(db, {
+      }),
+    db: db === undefined
+      ? undefined
+      : toIdentifier(db, {
         quoted,
         copy,
-      })
-      : undefined,
-    catalog: catalog !== undefined
-      ? toIdentifier(catalog, {
+      }),
+    catalog: catalog === undefined
+      ? undefined
+      : toIdentifier(catalog, {
         quoted,
         copy,
-      })
-      : undefined,
+      }),
   });
 
   if (fields && 0 < fields.length) {
@@ -34429,7 +34423,7 @@ export function toIdentifier (
 
   return new IdentifierExpr({
     this: name,
-    quoted: quoted !== undefined ? quoted : !SAFE_IDENTIFIER_RE.test(name.toString()),
+    quoted: quoted === undefined ? !SAFE_IDENTIFIER_RE.test(name.toString()) : quoted,
   });
 
   // throw new Error(`Name needs to be a string or an Identifier, got: ${name?.constructor?.name}`);
@@ -34561,11 +34555,11 @@ export function alias<E extends Expression> (
     copy,
     ...opts,
   });
-  const aliasIdent = aliasName !== undefined
-    ? toIdentifier(aliasName instanceof IdentifierExpr ? aliasName : aliasName.toString(), {
+  const aliasIdent = aliasName === undefined
+    ? undefined
+    : toIdentifier(aliasName instanceof IdentifierExpr ? aliasName : aliasName.toString(), {
       quoted,
-    })
-    : undefined;
+    });
 
   if (tableOpt) {
     const tableAlias = new TableAliasExpr({
@@ -34855,7 +34849,7 @@ export function values (
 
   if (columns) {
     alias = new TableAliasExpr({
-      this: aliasName !== undefined ? toIdentifier(aliasName) : undefined,
+      this: aliasName === undefined ? undefined : toIdentifier(aliasName),
       columns: columns.map((col) => toIdentifier(col)).filter((c): c is IdentifierExpr => c !== undefined),
     });
   } else if (aliasName) {
@@ -35312,9 +35306,9 @@ export function merge (
     into, using: usingExpr, on, returning, dialect, copy = true, ...restOptions
   } = options;
 
-  const whenExprs = _whenExprs !== undefined
-    ? Array.from(ensureList<ExpressionOrString>(_whenExprs))
-    : [];
+  const whenExprs = _whenExprs === undefined
+    ? []
+    : Array.from(ensureList<ExpressionOrString>(_whenExprs));
 
   const expressions: WhenExpr[] = [];
 
@@ -36852,10 +36846,8 @@ export function replacePlaceholders (
         if (newName !== undefined) {
           return convert(newName);
         }
-      } else {
-        if (argIndex < args.length) {
-          return convert(args[argIndex++]);
-        }
+      } else if (argIndex < args.length) {
+        return convert(args[argIndex++]);
       }
     }
 

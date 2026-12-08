@@ -1243,13 +1243,11 @@ class MySQLParser extends Parser {
       position = this.matchTextSeq(['FROM'])
         ? this.parseNumber()
         : undefined;
-    } else {
-      if (this.match(TokenType.FROM)) {
-        db = this.parseIdVar();
-      } else if (this.match(TokenType.DOT)) {
-        db = targetId;
-        targetId = this.parseIdVar();
-      }
+    } else if (this.match(TokenType.FROM)) {
+      db = this.parseIdVar();
+    } else if (this.match(TokenType.DOT)) {
+      db = targetId;
+      targetId = this.parseIdVar();
     }
 
     const channel = this.matchTextSeq([

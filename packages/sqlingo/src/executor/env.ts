@@ -121,7 +121,7 @@ export class ENV {
   @undefinedIfAny(0, 1)
   static ARRAYTOSTRING<T> (this_: T[], expression: string, fallback?: T): string {
     return this_
-      .map((x) => (x !== undefined ? x : fallback))
+      .map((x) => (x === undefined ? fallback : x))
       .filter((x): x is T => x !== undefined)
       .join(expression);
   }
@@ -354,7 +354,7 @@ export class ENV {
 
   static STRPOSITION (this_?: string, substr?: string, position?: number): number | undefined {
     if (this_ === undefined || substr === undefined) return undefined;
-    const pos = position !== undefined ? position - 1 : 0;
+    const pos = position === undefined ? 0 : position - 1;
 
     return this_.indexOf(substr, pos) + 1;
   }

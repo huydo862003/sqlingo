@@ -689,7 +689,7 @@ class StarRocksGenerator extends MySQL.Generator {
 
         // StarRocks typically wants the PK property right after the ENGINE property
         const engine = props.find(EnginePropertyExpr);
-        const engineIndex = engine?.index !== undefined ? engine.index : -1;
+        const engineIndex = engine?.index === undefined ? -1 : engine.index;
 
         // Move the Primary Key from the schema to the properties list at the correct index
         props.setArgKey('expressions', primaryKey.pop(), engineIndex + 1, {

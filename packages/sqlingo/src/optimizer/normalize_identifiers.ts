@@ -87,13 +87,11 @@ export function normalizeIdentifiers (
 
   let expr: Expression;
 
-  if (typeof expression === 'string') {
-    expr = parseIdentifier(expression, {
+  expr = typeof expression === 'string'
+    ? parseIdentifier(expression, {
       dialect,
-    });
-  } else {
-    expr = expression;
-  }
+    })
+    : expression;
 
   for (const node of expr.walk({
     prune: (n) => Boolean(n.meta?.caseSensitive),

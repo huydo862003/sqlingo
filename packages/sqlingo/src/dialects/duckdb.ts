@@ -4717,7 +4717,10 @@ class DuckDBGenerator extends Generator {
 
     let randomExpr: Expression;
 
-    if (!(gen instanceof RandExpr)) {
+    if (gen instanceof RandExpr) {
+      // Use RANDOM() for non-deterministic output
+      randomExpr = new RandExpr({});
+    } else {
       // (ABS(HASH(seed)) % 1000000) / 1000000.0
       randomExpr = new DivExpr({
         this: new ParenExpr({
@@ -4733,9 +4736,6 @@ class DuckDBGenerator extends Generator {
         }),
         expression: LiteralExpr.number('1000000.0'),
       });
-    } else {
-      // Use RANDOM() for non-deterministic output
-      randomExpr = new RandExpr({});
     }
 
     return `(${this.sql(replacePlaceholders((this._constructor as typeof DuckDBGenerator).ZIPF_TEMPLATE.copy(), [], {
@@ -4773,10 +4773,10 @@ class DuckDBGenerator extends Generator {
     } else {
       if (isSafe) {
         return this.sql(null_());
-      } else {
-        this.unsupported(`format ${fmt} is not supported`);
-        result = this.func('TO_BINARY', [value]);
       }
+      this.unsupported(`format ${fmt} is not supported`);
+      result = this.func('TO_BINARY', [value]);
+
     }
 
     return isSafe ? `TRY(${result})` : result;
@@ -4980,7 +4980,7 @@ class DuckDBGenerator extends Generator {
 
   strToDateSql (expression: StrToDateExpr): string {
     const formattedTime = this.formatTime(expression);
-    const functionName = !expression.args.safe ? 'STRPTIME' : 'TRY_STRPTIME';
+    const functionName = expression.args.safe ? 'TRY_STRPTIME' : 'STRPTIME';
 
     return this.sql(
       new CastExpr({
@@ -5732,8 +5732,9 @@ class DuckDBGenerator extends Generator {
 
     let randomExpr: Expression;
 
-    if (!(gen instanceof RandExpr)) {
-      randomExpr = new DivExpr({
+    randomExpr = (gen instanceof RandExpr)
+      ? new RandExpr({})
+      : new DivExpr({
         this: new ParenExpr({
           this: new ModExpr({
             this: new AbsExpr({
@@ -5747,9 +5748,6 @@ class DuckDBGenerator extends Generator {
         }),
         expression: LiteralExpr.number('1000000.0'),
       });
-    } else {
-      randomExpr = new RandExpr({});
-    }
 
     let rangeExpr: Expression = new SubExpr({
       this: maxVal,
@@ -6844,20 +6842,18 @@ class DuckDBGenerator extends Generator {
 
     let lambdaExpr: LambdaExpr;
 
-    if (keysToPick.length === 1 && keysToPick[0].isType?.(DataTypeExprKind.ARRAY)) {
-      lambdaExpr = new LambdaExpr({
+    lambdaExpr = keysToPick.length === 1 && keysToPick[0].isType?.(DataTypeExprKind.ARRAY)
+      ? new LambdaExpr({
         this: func('ARRAY_CONTAINS', keysToPick[0], xDotKey),
         expressions: [toIdentifier('x')],
-      });
-    } else {
-      lambdaExpr = new LambdaExpr({
+      })
+      : new LambdaExpr({
         this: new InExpr({
           this: xDotKey,
           expressions: keysToPick,
         }),
         expressions: [toIdentifier('x')],
       });
-    }
 
     const result = func(
       'MAP_FROM_ENTRIES',
@@ -7523,16 +7519,14 @@ class DuckDBGenerator extends Generator {
 
     let result: string;
 
-    if (weekStart) {
-      result = this.sql(buildWeekTruncExpression(dateNode!, weekStart, {
+    result = weekStart
+      ? this.sql(buildWeekTruncExpression(dateNode!, weekStart, {
         preserveStartDay: true,
-      }));
-    } else {
-      result = this.func('DATE_TRUNC', [
+      }))
+      : this.func('DATE_TRUNC', [
         unit,
         dateNode,
       ]);
-    }
 
     if (
       expression.args.inputTypePreserved
@@ -7732,26 +7726,26 @@ class DuckDBGenerator extends Generator {
         'SUBSTRING',
         [
           expression.args.this,
-          start !== undefined
-            ? new IfExpr({
+          start === undefined
+            ? undefined
+            : new IfExpr({
               this: new EqExpr({
                 this: start,
                 expression: LiteralExpr.number(0),
               }),
               true: LiteralExpr.number(1),
               false: start,
-            })
-            : undefined,
-          length !== undefined
-            ? new IfExpr({
+            }),
+          length === undefined
+            ? undefined
+            : new IfExpr({
               this: new LtExpr({
                 this: length,
                 expression: LiteralExpr.number(0),
               }),
               true: LiteralExpr.number(0),
               false: length,
-            })
-            : undefined,
+            }),
         ],
       );
     }

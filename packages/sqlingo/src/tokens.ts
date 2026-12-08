@@ -1685,7 +1685,7 @@ export class Tokenizer {
         return constructor.BIT_STRINGS.length
           ? this.scanBits()
           : this.add(TokenType.NUMBER);
-      } else if (peek === 'X') {
+      } if (peek === 'X') {
         return constructor.HEX_STRINGS.length
           ? this.scanHex()
           : this.add(TokenType.NUMBER);
@@ -1771,10 +1771,10 @@ export class Tokenizer {
     const value = this.extractValue();
 
     // If `value` can't be converted to a binary, fallback to tokenizing it as an identifier
-    if (!Number.isNaN(parseInt(value, 2))) {
-      this.add(TokenType.BIT_STRING, value.slice(2)); // Drop the 0b
-    } else {
+    if (Number.isNaN(parseInt(value, 2))) {
       this.add(TokenType.IDENTIFIER);
+    } else {
+      this.add(TokenType.BIT_STRING, value.slice(2)); // Drop the 0b
     }
   }
 
@@ -1783,10 +1783,10 @@ export class Tokenizer {
     const value = this.extractValue();
 
     // If `value` can't be converted to a hex, fallback to tokenizing it as an identifier
-    if (!Number.isNaN(parseInt(value, 16))) {
-      this.add(TokenType.HEX_STRING, value.slice(2)); // Drop the 0x
-    } else {
+    if (Number.isNaN(parseInt(value, 16))) {
       this.add(TokenType.IDENTIFIER);
+    } else {
+      this.add(TokenType.HEX_STRING, value.slice(2)); // Drop the 0x
     }
   }
 
@@ -1837,14 +1837,12 @@ export class Tokenizer {
 
         let tag: string;
 
-        if (this.char === end) {
-          tag = '';
-        } else {
-          tag = this.extractString(end, undefined, {
+        tag = this.char === end
+          ? ''
+          : this.extractString(end, undefined, {
             rawString: true,
             raiseUnmatched: !constructor.HEREDOC_TAG_IS_IDENTIFIER,
           });
-        }
 
         if (
           tag

@@ -204,9 +204,9 @@ export function parse (path: string, options?: ParseJsonPathOptions): JsonPathEx
       });
 
       return node;
-    } else {
-      throw new ParseError(error('Cannot have empty segment'));
     }
+    throw new ParseError(error('Cannot have empty segment'));
+
   }
 
   function parseVarText (): string {
@@ -218,11 +218,7 @@ export function parse (path: string, options?: ParseJsonPathOptions): JsonPathEx
 
     let text: string;
 
-    if (tokens.length <= i) {
-      text = path.slice(start);
-    } else {
-      text = path.slice(start, tokens[i].start ?? path.length);
-    }
+    text = tokens.length <= i ? path.slice(start) : path.slice(start, tokens[i].start ?? path.length);
 
     return text;
   }

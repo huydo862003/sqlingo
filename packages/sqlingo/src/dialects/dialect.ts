@@ -479,14 +479,12 @@ export class Dialect {
   static get UNESCAPED_SEQUENCES (): Record<string, string> {
     let res = {};
 
-    if (this.STRINGS_SUPPORT_ESCAPED_SEQUENCES || this.BYTE_STRINGS_SUPPORT_ESCAPED_SEQUENCES) {
-      res = {
+    res = this.STRINGS_SUPPORT_ESCAPED_SEQUENCES || this.BYTE_STRINGS_SUPPORT_ESCAPED_SEQUENCES
+      ? {
         ...BASE_UNESCAPED_SEQUENCES,
         ...this.ORIGINAL_UNESCAPED_SEQUENCES,
-      };
-    } else {
-      res = this.ORIGINAL_UNESCAPED_SEQUENCES;
-    }
+      }
+      : this.ORIGINAL_UNESCAPED_SEQUENCES;
 
     return res;
   }
@@ -2277,7 +2275,7 @@ export function timeFormat (
   return function (this: Generator, expression: UnixToStrExpr | StrToUnixExpr) {
     const format = this.formatTime(expression);
 
-    return format !== resolved?.TIME_FORMAT ? format : undefined;
+    return format === resolved?.TIME_FORMAT ? undefined : format;
   };
 }
 
@@ -3325,7 +3323,7 @@ export function toNumberWithNlsParam (this: Generator, expression: ToNumberExpr)
 export function buildDefaultDecimalType (precision?: number, scale?: number): (dtype: DataTypeExpr) => DataTypeExpr {
   return (dtype: DataTypeExpr) => {
     if (0 < (dtype.args.expressions?.length ?? 0) || precision === undefined) return dtype;
-    const params = scale !== undefined ? `${precision}, ${scale}` : `${precision}`;
+    const params = scale === undefined ? `${precision}` : `${precision}, ${scale}`;
 
     return DataTypeExpr.build(`DECIMAL(${params})`) ?? dtype;
   };

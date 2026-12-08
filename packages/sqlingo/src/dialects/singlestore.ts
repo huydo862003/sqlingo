@@ -864,23 +864,23 @@ class SingleStoreGenerator extends MySQL.Generator {
         function (this: Generator, e: DateDiffExpr) {
           unsupportedArgs.call(this, e, 'zone');
 
-          return e.args.unit !== undefined
-            ? timestampDiffSql.call(this, e)
-            : this.func('DATEDIFF', [
+          return e.args.unit === undefined
+            ? this.func('DATEDIFF', [
               e.args.this,
               e.args.expression,
-            ]);
+            ])
+            : timestampDiffSql.call(this, e);
         },
       ],
       [
         TsOrDsDiffExpr,
         function (this: Generator, e: TsOrDsDiffExpr) {
-          return e.args.unit !== undefined
-            ? timestampDiffSql.call(this, e)
-            : this.func('DATEDIFF', [
+          return e.args.unit === undefined
+            ? this.func('DATEDIFF', [
               e.args.this,
               e.args.expression,
-            ]);
+            ])
+            : timestampDiffSql.call(this, e);
         },
       ],
       [

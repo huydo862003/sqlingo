@@ -707,7 +707,7 @@ export function subsecondPrecision (timestampLiteral: string): number {
 
     if (3 < subsecondDigitCount) {
       return 6;
-    } else if (0 < subsecondDigitCount) {
+    } if (0 < subsecondDigitCount) {
       return 3;
     }
 

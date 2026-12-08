@@ -485,7 +485,7 @@ export class Scan extends Step {
 
     if (expression instanceof SubqueryExpr) {
       const innerTable = expression.args.this;
-      const step = innerTable !== undefined ? Step.fromExpression(innerTable, ctes) : undefined;
+      const step = innerTable === undefined ? undefined : Step.fromExpression(innerTable, ctes);
 
       if (step) step.name = alias;
 
@@ -675,11 +675,11 @@ export class SetOperation extends Step {
       throw new Error('Expected SetOperation expression');
     }
 
-    const left = expression.args.this !== undefined ? Step.fromExpression(expression.args.this, ctes) : undefined;
+    const left = expression.args.this === undefined ? undefined : Step.fromExpression(expression.args.this, ctes);
 
     if (left) left.name = left.name || 'left';
 
-    const right = expression.args.expression !== undefined ? Step.fromExpression(expression.args.expression, ctes) : undefined;
+    const right = expression.args.expression === undefined ? undefined : Step.fromExpression(expression.args.expression, ctes);
 
     if (right) right.name = right.name || 'right';
 

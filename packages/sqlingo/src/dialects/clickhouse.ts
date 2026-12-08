@@ -287,11 +287,7 @@ function quantileSql (this: Generator, expression: QuantileExpr): string {
 
   let func: string;
 
-  if (quantile instanceof ArrayExpr) {
-    func = this.func('quantiles', quantile.args.expressions || []);
-  } else {
-    func = this.func('quantile', [quantile]);
-  }
+  func = quantile instanceof ArrayExpr ? this.func('quantiles', quantile.args.expressions || []) : this.func('quantile', [quantile]);
 
   return func + argsSql;
 }
@@ -1270,7 +1266,7 @@ class ClickHouseParser extends Parser {
       this.retreat(index);
 
       return undefined;
-    } else if (!this.match(TokenType.R_BRACE)) {
+    } if (!this.match(TokenType.R_BRACE)) {
       this.raiseError('Expecting }');
     }
 
@@ -1706,9 +1702,9 @@ class ClickHouseParser extends Parser {
         return this.expression(OnClusterExpr, {
           this: thisNode,
         });
-      } else {
-        this.retreat(index);
       }
+      this.retreat(index);
+
     }
 
     return undefined;
@@ -2820,11 +2816,7 @@ export class ClickHouseGenerator extends Generator {
     const Constructor = this._constructor as typeof ClickHouseGenerator;
 
     // String is the standard ClickHouse type, every other variant is just an alias
-    if (Constructor.STRING_TYPE_MAPPING.has(expression.args.this as DataTypeExprKind)) {
-      dtype = 'String';
-    } else {
-      dtype = super.dataTypeSql(expression);
-    }
+    dtype = Constructor.STRING_TYPE_MAPPING.has(expression.args.this as DataTypeExprKind) ? 'String' : super.dataTypeSql(expression);
 
     const parent = expression.parent;
     const nullable = expression.args.nullable;

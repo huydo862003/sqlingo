@@ -158,15 +158,15 @@ export function qualifyTables<E extends Expression> (
     if (canonicalizeTableAliases) {
       newAliasName = nextAliasName();
       canonicalAliases.set(alias.name || targetAlias || '', newAliasName);
-    } else if (!alias.name) {
+    } else if (alias.name) {
+      return;
+    } else {
       newAliasName = targetAlias || nextAliasName();
       if (normalize && targetAlias) {
         newAliasName = normalizeIdentifiers(newAliasName, {
           dialect,
         }).name;
       }
-    } else {
-      return;
     }
 
     alias.setArgKey('this', toIdentifier(newAliasName));

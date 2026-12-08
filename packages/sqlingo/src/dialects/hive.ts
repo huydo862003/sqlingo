@@ -930,11 +930,7 @@ class HiveParser extends Parser {
 
     let key: ExpressionValue<IdentifierExpr | StarExpr>;
 
-    if (expression instanceof ColumnExpr) {
-      key = expression.args.this ?? toIdentifier(`col${index + 1}`);
-    } else {
-      key = toIdentifier(`col${index + 1}`);
-    }
+    key = expression instanceof ColumnExpr ? expression.args.this ?? toIdentifier(`col${index + 1}`) : toIdentifier(`col${index + 1}`);
 
     return this.expression(PropertyEqExpr, {
       this: key,
@@ -1814,11 +1810,7 @@ class HiveGenerator extends Generator {
   fileFormatPropertySql (expression: FileFormatPropertyExpr): string {
     let thisSql: string;
 
-    if (expression.args.this instanceof InputOutputFormatExpr) {
-      thisSql = this.sql(expression, 'this');
-    } else {
-      thisSql = expression.name.toUpperCase();
-    }
+    thisSql = expression.args.this instanceof InputOutputFormatExpr ? this.sql(expression, 'this') : expression.name.toUpperCase();
 
     return `STORED AS ${thisSql}`;
   }

@@ -202,11 +202,7 @@ export function pushdownProjections<E extends Expression> (
 
           let columns: Set<string | symbol>;
 
-          if (0 < scope.pivots.length || firstSelect instanceof QueryTransformExpr) {
-            columns = new Set([SELECT_ALL]);
-          } else {
-            columns = selects.get(name) || new Set();
-          }
+          columns = 0 < scope.pivots.length || firstSelect instanceof QueryTransformExpr ? new Set([SELECT_ALL]) : selects.get(name) || new Set();
 
           let referencedCols = referencedColumns.get(sourceScope);
 

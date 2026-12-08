@@ -60,7 +60,9 @@ export function execute (
 
   let schemaArg: Record<string, unknown>;
 
-  if (!schema) {
+  if (schema) {
+    schemaArg = schema as Record<string, unknown>;
+  } else {
     schemaArg = {};
     const mapping = tables.mapping;
     const depth = objectDepth(mapping);
@@ -90,8 +92,6 @@ export function execute (
         ], columnType);
       }
     }
-  } else {
-    schemaArg = schema as Record<string, unknown>;
   }
 
   const resolvedSchema = ensureSchema(schemaArg, {

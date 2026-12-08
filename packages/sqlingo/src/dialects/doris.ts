@@ -1086,12 +1086,10 @@ class DorisGenerator extends MySQL.Generator {
       let valuesSql: string;
 
       // Check if we have a nested array structure (list of lists)
-      if (0 < values.length && Array.isArray(values[0])) {
-        valuesSql = (values as Expression[][]).map((inner) =>
-          `(${inner.map((v) => this.sql(v)).join(', ')})`).join(', ');
-      } else {
-        valuesSql = values.map((v) => `(${this.sql(v as Expression)})`).join(', ');
-      }
+      valuesSql = 0 < values.length && Array.isArray(values[0])
+        ? (values as Expression[][]).map((inner) =>
+          `(${inner.map((v) => this.sql(v)).join(', ')})`).join(', ')
+        : values.map((v) => `(${this.sql(v as Expression)})`).join(', ');
 
       return `PARTITION ${name} VALUES [${valuesSql})`;
     }

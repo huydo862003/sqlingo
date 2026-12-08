@@ -320,13 +320,7 @@ function buildTsqlDateDiff (unitMapping: Record<string, string>, bigInt = false)
         ? '-' + String((startDate.args.this as LiteralExpr).args.this)
         : String((startDate as LiteralExpr).args.this);
 
-      if (!rawStr.includes('.')) {
-        const days = Number(rawStr);
-        const adds = new Date(DEFAULT_START_DATE.getTime() + days * 86400000);
-        const str = adds.toISOString().split('T')[0];
-
-        startDate = LiteralExpr.string(str);
-      } else {
+      if (rawStr.includes('.')) {
         return new DateDiffExpr({
           this: seqGet(args, 2),
           expression: startDate,
@@ -334,6 +328,12 @@ function buildTsqlDateDiff (unitMapping: Record<string, string>, bigInt = false)
           bigInt,
         });
       }
+      const days = Number(rawStr);
+      const adds = new Date(DEFAULT_START_DATE.getTime() + days * 86400000);
+      const str = adds.toISOString().split('T')[0];
+
+      startDate = LiteralExpr.string(str);
+
     }
 
     return new DateDiffExpr({
@@ -642,16 +642,14 @@ function formatSql (this: Generator, expression: NumberToStrExpr | TimeToStrExpr
   const fmt = expression.args.format as LiteralExpr | undefined;
   let fmtSql: string;
 
-  if (!(expression instanceof NumberToStrExpr)) {
-    if (fmt?.isString) {
-      const mappedFmt = formatTime(fmt.name, TSQL.INVERSE_TIME_MAPPING, TSQL.INVERSE_TIME_TRIE);
-
-      fmtSql = this.sql(LiteralExpr.string(mappedFmt!));
-    } else {
-      fmtSql = this.formatTime?.(expression) ?? (fmt ? this.sql(fmt) : '');
-    }
-  } else {
+  if (expression instanceof NumberToStrExpr) {
     fmtSql = fmt ? this.sql(fmt) : '';
+  } else if (fmt?.isString) {
+    const mappedFmt = formatTime(fmt.name, TSQL.INVERSE_TIME_MAPPING, TSQL.INVERSE_TIME_TRIE);
+
+    fmtSql = this.sql(LiteralExpr.string(mappedFmt!));
+  } else {
+    fmtSql = this.formatTime?.(expression) ?? (fmt ? this.sql(fmt) : '');
   }
 
   return this.func('FORMAT', [
@@ -1139,13 +1137,11 @@ export class TSQLParser extends Parser {
     const thisNode = this.parsePrimaryOrVar();
     let expression: Expression | undefined;
 
-    if (this.match(TokenType.L_PAREN, {
+    expression = this.match(TokenType.L_PAREN, {
       advance: false,
-    })) {
-      expression = this.parseWrapped(() => this.parseString());
-    } else {
-      expression = undefined;
-    }
+    })
+      ? this.parseWrapped(() => this.parseString())
+      : undefined;
 
     return new XmlKeyValueOptionExpr({
       this: thisNode,
@@ -2239,7 +2235,7 @@ export class TSQLGenerator extends Generator {
 
       if (kind === CreateExprKind.SCHEMA) {
         return `IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = ${idLiteral}) EXEC(${sqlLiteral})`;
-      } else if (kind === CreateExprKind.TABLE) {
+      } if (kind === CreateExprKind.TABLE) {
         const where = [
           `TABLE_NAME = ${this.sql(LiteralExpr.string((table as TableExpr).name))}`,
           (table as TableExpr).db ? `TABLE_SCHEMA = ${this.sql(LiteralExpr.string((table as TableExpr).db))}` : null,
@@ -2247,7 +2243,7 @@ export class TSQLGenerator extends Generator {
         ].filter(Boolean).join(' AND ');
 
         return `IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE ${where}) EXEC(${sqlLiteral})`;
-      } else if (kind === CreateExprKind.INDEX) {
+      } if (kind === CreateExprKind.INDEX) {
         const indexName = this.sql(LiteralExpr.string(expression.args.this?.text('this') || ''));
 
         return `IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = object_id(${idLiteral}) AND name = ${indexName}) EXEC(${sqlLiteral})`;
@@ -2330,9 +2326,9 @@ export class TSQLGenerator extends Generator {
 
   commitSql (expression: CommitExpr): string {
     const thisPart = expression.args.this ? ` ${this.sql(expression, 'this')}` : '';
-    const durability = expression.args.durability !== undefined
-      ? ` WITH (DELAYED_DURABILITY = ${expression.args.durability ? 'ON' : 'OFF'})`
-      : '';
+    const durability = expression.args.durability === undefined
+      ? ''
+      : ` WITH (DELAYED_DURABILITY = ${expression.args.durability ? 'ON' : 'OFF'})`;
 
     return `COMMIT TRANSACTION${thisPart}${durability}`;
   }
@@ -2458,7 +2454,7 @@ export class TSQLGenerator extends Generator {
       ? this.wrap(expressions)
       : (expressions ? ` ${expressions}` : '');
 
-    return expressionsPart.trim() !== '' ? `${thisStr}${expressionsPart}` : thisStr;
+    return expressionsPart.trim() === '' ? thisStr : `${thisStr}${expressionsPart}`;
   }
 
   ifBlockSql (expression: IfBlockExpr): string {

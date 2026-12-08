@@ -445,17 +445,15 @@ function expandUsing (scope: Scope, resolver: Resolver): Map<string, string[]> {
             table: t,
           }));
 
-        if (1 < coalesceColumns.length) {
-          lhs = new CoalesceExpr({
+        lhs = 1 < coalesceColumns.length
+          ? new CoalesceExpr({
             this: coalesceColumns[0],
             expressions: coalesceColumns.slice(1),
-          });
-        } else {
-          lhs = columnExpr({
+          })
+          : columnExpr({
             col: identifier,
             table,
           });
-        }
       }
 
       conditions.push(lhs.eq(columnExpr({
@@ -483,7 +481,7 @@ function expandUsing (scope: Scope, resolver: Resolver): Map<string, string[]> {
 
   if (0 < columnTables.size) {
     for (const column of scope.columns) {
-      const tables_ = !column.table ? columnTables.get(column.name) : undefined;
+      const tables_ = column.table ? undefined : columnTables.get(column.name);
 
       if (tables_ !== undefined) {
         const coalesceArgs = tables_.map((t) => columnExpr({
@@ -1239,11 +1237,11 @@ function expandStars_ (
           });
 
           newSelections.push(
-            alias_ !== name
-              ? aliasExpr(selectionExpr, alias_, {
+            alias_ === name
+              ? selectionExpr
+              : aliasExpr(selectionExpr, alias_, {
                 copy: false,
-              }) as Expression
-              : selectionExpr,
+              }) as Expression,
           );
         }
       }

@@ -727,11 +727,7 @@ export class JavascriptExecutor {
 
       const joinEntry = join;
 
-      if (joinEntry.sourceKey.length) {
-        joinedTable = this.hashJoin(joinEntry, sourceContext, joinContext);
-      } else {
-        joinedTable = this.nestedLoopJoin(joinEntry, sourceContext, joinContext);
-      }
+      joinedTable = joinEntry.sourceKey.length ? this.hashJoin(joinEntry, sourceContext, joinContext) : this.nestedLoopJoin(joinEntry, sourceContext, joinContext);
 
       const nextTables = new Map<string, Table>();
 
@@ -775,18 +771,18 @@ export class JavascriptExecutor {
           sink,
         ],
       ]));
-    } else {
-      const finalTables = new Map<string, Table>();
-
-      for (const [
-        name,
-        table,
-      ] of sourceContext.tables.entries()) {
-        finalTables.set(name, new Table(table.columns, sink.rows, table.columnRange));
-      }
-
-      return this.context(finalTables);
     }
+    const finalTables = new Map<string, Table>();
+
+    for (const [
+      name,
+      table,
+    ] of sourceContext.tables.entries()) {
+      finalTables.set(name, new Table(table.columns, sink.rows, table.columnRange));
+    }
+
+    return this.context(finalTables);
+
   }
 
   nestedLoopJoin (_join: Join['joins'][string], sourceContext: Context, joinContext: Context): Table {

@@ -3,6 +3,12 @@ import {
 } from '@hdnax/nuclint';
 
 export default [
+  {
+    rules: {
+      'custom/no-export-star': 'off',
+      'custom/no-abbreviation': 'off',
+    },
+  },
   ...baseConfig,
   ...vueConfig.map((config) => ({
     files: ['./homepage/**/*.vue'],

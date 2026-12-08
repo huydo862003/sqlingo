@@ -1689,7 +1689,7 @@ export class Simplifier {
           ...newArgs,
         ],
       });
-    } else if (expression instanceof DPipeExpr) {
+    } if (expression instanceof DPipeExpr) {
       return newArgs.reduce((x, y) => new DPipeExpr({
         this: x,
         expression: y,
@@ -1793,13 +1793,13 @@ export class Simplifier {
           return paren(
             or([
               not(
-                condition.args.this !== undefined ? expressionValueToOrString(condition.args.this) : undefined,
+                condition.args.this === undefined ? undefined : expressionValueToOrString(condition.args.this),
                 {
                   copy: false,
                 },
               ),
               not(
-                condition.args.expression !== undefined ? expressionValueToOrString(condition.args.expression) : undefined,
+                condition.args.expression === undefined ? undefined : expressionValueToOrString(condition.args.expression),
                 {
                   copy: false,
                 },
@@ -1822,7 +1822,7 @@ export class Simplifier {
                 },
               ),
               not(
-                condition.args.expression !== undefined ? expressionValueToOrString(condition.args.expression) : undefined,
+                condition.args.expression === undefined ? undefined : expressionValueToOrString(condition.args.expression),
                 {
                   copy: false,
                 },
@@ -1909,7 +1909,7 @@ export class Simplifier {
           return this.simplifyComparison(expr, left, right, {
             or: false,
           });
-        } else if (expr instanceof OrExpr) {
+        } if (expr instanceof OrExpr) {
           if (alwaysTrue(left) || alwaysTrue(right)) {
             return true_();
           }
@@ -2368,11 +2368,7 @@ export class Simplifier {
     const exprThis = expr.args.this;
     let thisExpr: ExpressionValue | undefined;
 
-    if (exprThis instanceof CastExpr) {
-      thisExpr = this.simplifyIntegerCast(exprThis);
-    } else {
-      thisExpr = exprThis;
-    }
+    thisExpr = exprThis instanceof CastExpr ? this.simplifyIntegerCast(exprThis) : exprThis;
 
     if (thisExpr instanceof Expression && thisExpr.isInteger) {
       const num = thisExpr.toValue() as number;
@@ -3000,10 +2996,8 @@ class Gen {
         if (lastPushedComma) {
           this.stack.pop(); // Remove trailing comma (only for non-[key,value] items)
         }
-      } else {
-        if (node !== undefined && node !== null) {
-          this.sqls.push(String(node));
-        }
+      } else if (node !== undefined && node !== null) {
+        this.sqls.push(String(node));
       }
     }
 

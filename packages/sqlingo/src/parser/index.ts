@@ -1326,13 +1326,13 @@ export class Parser {
       LOCATE: (args, _options) => buildLocateStrPosition(args),
 
       // Scope resolution
-      SCOPE_RESOLUTION: (args, _options) => args.length !== 2
+      SCOPE_RESOLUTION: (args, _options) => args.length === 2
         ? new ScopeResolutionExpr({
-          expression: args[0],
-        })
-        : new ScopeResolutionExpr({
           this: seqGet(args, 0),
           expression: args[1],
+        })
+        : new ScopeResolutionExpr({
+          expression: args[0],
         }),
 
       // String operations
@@ -4450,11 +4450,7 @@ export class Parser {
 
     let expressions: Expression[];
 
-    if (query) {
-      expressions = [query];
-    } else {
-      expressions = this.parseExpressions();
-    }
+    expressions = query ? [query] : this.parseExpressions();
 
     let thisExpr = seqGet(expressions, 0);
 
@@ -4515,14 +4511,12 @@ export class Parser {
 
     let thisExpr: Expression | undefined;
 
-    if (kind === 'COLUMN') {
-      thisExpr = this.parseColumn();
-    } else {
-      thisExpr = this.parseTableParts({
+    thisExpr = kind === 'COLUMN'
+      ? this.parseColumn()
+      : this.parseTableParts({
         schema: true,
         isDbReference: kind === 'SCHEMA',
       });
-    }
 
     const cluster = this.match(TokenType.ON) ? this.parseOnProperty() : undefined;
 
@@ -4771,12 +4765,12 @@ export class Parser {
       let index: Expression | undefined;
       let anonymous: boolean;
 
-      if (!this.match(TokenType.ON)) {
-        index = this.parseIdVar();
-        anonymous = false;
-      } else {
+      if (this.match(TokenType.ON)) {
         index = undefined;
         anonymous = true;
+      } else {
+        index = this.parseIdVar();
+        anonymous = false;
       }
 
       thisExpr = this.parseIndex({
@@ -4883,11 +4877,11 @@ export class Parser {
 
           // exp.Properties.Location.POST_INDEX
           extendProps(this.parseProperties());
-          if (!index) {
-            break;
-          } else {
+          if (index) {
             this.match(TokenType.COMMA);
             indexes.push(index);
+          } else {
+            break;
           }
         }
       } else if (createToken.tokenType === TokenType.VIEW) {
@@ -5588,7 +5582,7 @@ export class Parser {
       return this.parseWithdata({
         no: false,
       });
-    } else if (this.matchTextSeq([
+    } if (this.matchTextSeq([
       'NO',
       'DATA',
     ])) {
@@ -6306,15 +6300,13 @@ export class Parser {
 
     let thisExpr: Expression | undefined;
 
-    if (this.matchSet(new Set(Object.keys(this._constructor.STATEMENT_PARSERS)) as Set<TokenType>, {
+    thisExpr = this.matchSet(new Set(Object.keys(this._constructor.STATEMENT_PARSERS)) as Set<TokenType>, {
       advance: false,
-    })) {
-      thisExpr = this.parseStatement();
-    } else {
-      thisExpr = this.parseTable({
+    })
+      ? this.parseStatement()
+      : this.parseTable({
         schema: true,
       });
-    }
 
     const properties = this.parseProperties();
     const expressions = properties?.args.expressions;
@@ -8830,15 +8822,13 @@ export class Parser {
     let exprs: Expression[];
 
     if (this.match(TokenType.L_PAREN)) {
-      if (this.match(TokenType.ANY)) {
-        exprs = [
+      exprs = this.match(TokenType.ANY)
+        ? [
           ...ensureList<Expression>(new PivotAnyExpr({
             this: this.parseOrder(),
           })),
-        ];
-      } else {
-        exprs = this.parseCsv(parseAliasedExpression);
-      }
+        ]
+        : this.parseCsv(parseAliasedExpression);
       this.matchRParen();
 
       return this.expression(InExpr, {
@@ -8902,11 +8892,7 @@ export class Parser {
 
     let expressions: Expression[];
 
-    if (unpivot) {
-      expressions = this.parseCsv(() => this.parseColumn());
-    } else {
-      expressions = this.parseCsv(() => this.parsePivotAggregation());
-    }
+    expressions = unpivot ? this.parseCsv(() => this.parseColumn()) : this.parseCsv(() => this.parsePivotAggregation());
 
     if (expressions.length === 0) {
       this.raiseError('Failed to parse PIVOT\'s aggregation list', this.curr);
@@ -10234,13 +10220,11 @@ export class Parser {
 
     let thisExpr: Expression | undefined;
 
-    if (this.match(TokenType.STRING, {
+    thisExpr = this.match(TokenType.STRING, {
       advance: false,
-    })) {
-      thisExpr = this.parsePrimary();
-    } else {
-      thisExpr = this.parseTerm();
-    }
+    })
+      ? this.parsePrimary()
+      : this.parseTerm();
 
     if (!thisExpr || (
       thisExpr instanceof ColumnExpr
@@ -10754,17 +10738,15 @@ export class Parser {
     let values: Expression[] | undefined;
 
     if (nested && this.match(TokenType.LT)) {
-      if (isStruct) {
-        expressions = this.parseCsv(() => this.parseStructTypes({
+      expressions = isStruct
+        ? this.parseCsv(() => this.parseStructTypes({
           typeRequired: true,
-        }));
-      } else {
-        expressions = this.parseCsv(() => this.parseTypes({
+        }))
+        : this.parseCsv(() => this.parseTypes({
           checkFunc,
           schema,
           allowIdentifiers,
         }));
-      }
 
       if (!this.match(TokenType.GT)) {
         this.raiseError('Expecting >', this.curr);
@@ -12182,11 +12164,7 @@ export class Parser {
 
     let option: string | undefined;
 
-    if (this.matchTextSeq('CASCADE') || this.matchTextSeq('RESTRICT')) {
-      option = this.prev?.text;
-    } else {
-      option = undefined;
-    }
+    option = this.matchTextSeq('CASCADE') || this.matchTextSeq('RESTRICT') ? this.prev?.text : undefined;
 
     const partition = this.parsePartition();
 
@@ -12234,14 +12212,12 @@ export class Parser {
     let option: Expression | Expression[] | undefined;
 
     while (this.curr && !this.match(TokenType.R_PAREN)) {
-      if (this.matchTextSeq([
+      option = this.matchTextSeq([
         'FORMAT_NAME',
         '=',
-      ])) {
-        option = this.parseFormatName();
-      } else {
-        option = this.parseProperty();
-      }
+      ])
+        ? this.parseFormatName()
+        : this.parseProperty();
 
       if (option === undefined) {
         this.raiseError('Unable to parse option');
@@ -12781,9 +12757,9 @@ export class Parser {
       sep = TokenType.COMMA,
     } = options;
     let parseResult = parseMethod();
-    const items: E[] = parseResult !== undefined
-      ? [parseResult]
-      : [];
+    const items: E[] = parseResult === undefined
+      ? []
+      : [parseResult];
 
     while (this.match(sep)) {
       if (parseResult instanceof Expression) this.addComments(parseResult);
@@ -12997,10 +12973,10 @@ export class Parser {
     if (alias) {
       over = undefined;
       this.match(TokenType.ALIAS);
-    } else if (!this.matchSet(this._constructor.WINDOW_BEFORE_PAREN_TOKENS)) {
-      return thisExpr;
-    } else {
+    } else if (this.matchSet(this._constructor.WINDOW_BEFORE_PAREN_TOKENS)) {
       over = this.prev?.text.toUpperCase();
+    } else {
+      return thisExpr;
     }
 
     if (comments && func instanceof Expression) {
@@ -13416,18 +13392,18 @@ export class Parser {
     let kind: Expression | undefined;
     let nested: boolean | undefined;
 
-    if (!this.matchTextSeq('NESTED')) {
+    if (this.matchTextSeq('NESTED')) {
+      thisExpr = undefined;
+      ordinality = undefined;
+      kind = undefined;
+      nested = true;
+    } else {
       thisExpr = this.parseIdVar();
       ordinality = this.matchPair(TokenType.FOR, TokenType.ORDINALITY) || undefined;
       kind = this.parseTypes({
         allowIdentifiers: false,
       });
       nested = undefined;
-    } else {
-      thisExpr = undefined;
-      ordinality = undefined;
-      kind = undefined;
-      nested = true;
     }
 
     const path = (this.matchTextSeq('PATH') || undefined) && this.parseString();
@@ -13746,11 +13722,7 @@ export class Parser {
     while (true) {
       let uri: Expression | undefined;
 
-      if (this.match(TokenType.DEFAULT)) {
-        uri = this.parseString();
-      } else {
-        uri = this.parseAlias(this.parseString());
-      }
+      uri = this.match(TokenType.DEFAULT) ? this.parseString() : this.parseAlias(this.parseString());
       namespaces.push(this.expression(XmlNamespaceExpr, {
         this: uri,
       }));
@@ -14151,33 +14123,33 @@ export class Parser {
       this.matchRParen();
 
       return thisExpr;
-    } else {
-      const index = this.index - 1;
-
-      if (this._constructor.NO_PAREN_IF_COMMANDS && index === 0) {
-        return this.parseAsCommand(this.prev);
-      }
-
-      const condition = this.parseDisjunction();
-
-      if (!condition) {
-        this.retreat(index);
-
-        return undefined;
-      }
-
-      this.match(TokenType.THEN);
-      const trueExpr = this.parseDisjunction();
-      const falseExpr = this.match(TokenType.ELSE) ? this.parseDisjunction() : undefined;
-
-      this.match(TokenType.END);
-
-      return this.expression(IfExpr, {
-        this: condition,
-        true: trueExpr,
-        false: falseExpr,
-      });
     }
+    const index = this.index - 1;
+
+    if (this._constructor.NO_PAREN_IF_COMMANDS && index === 0) {
+      return this.parseAsCommand(this.prev);
+    }
+
+    const condition = this.parseDisjunction();
+
+    if (!condition) {
+      this.retreat(index);
+
+      return undefined;
+    }
+
+    this.match(TokenType.THEN);
+    const trueExpr = this.parseDisjunction();
+    const falseExpr = this.match(TokenType.ELSE) ? this.parseDisjunction() : undefined;
+
+    this.match(TokenType.END);
+
+    return this.expression(IfExpr, {
+      this: condition,
+      true: trueExpr,
+      false: falseExpr,
+    });
+
   }
 
   parseNextValueFor (): Expression | undefined {
@@ -14503,11 +14475,11 @@ export class Parser {
       this.advance(); // skip optional index name
     }
 
-    const expressions = !this.match(TokenType.REFERENCES, {
+    const expressions = this.match(TokenType.REFERENCES, {
       advance: false,
     })
-      ? this.parseWrappedIdVars()
-      : undefined;
+      ? undefined
+      : this.parseWrappedIdVars();
 
     const reference = this.parseReferences();
     const onOptions: Record<string, string> = {};
@@ -14598,20 +14570,18 @@ export class Parser {
 
     let field: Expression | undefined;
 
-    if (anonymousFunc) {
-      field = (
+    field = anonymousFunc
+      ? (
         this.parseFunction({
           anonymous: anonymousFunc,
           anyToken,
         })
         || this.parsePrimary()
-      );
-    } else {
-      field = this.parsePrimary() || this.parseFunction({
+      )
+      : this.parsePrimary() || this.parseFunction({
         anonymous: anonymousFunc,
         anyToken,
       });
-    }
 
     return field || this.parseIdVar({
       anyToken,
@@ -15168,101 +15138,99 @@ export class Parser {
       });
 
       return this.parseWindow(thisExpr);
-    } else {
-      const subqueryPredicate = this._constructor.SUBQUERY_PREDICATES[tokenType];
+    }
+    const subqueryPredicate = this._constructor.SUBQUERY_PREDICATES[tokenType];
 
-      if (subqueryPredicate) {
-        let expr: Expression | undefined;
+    if (subqueryPredicate) {
+      let expr: Expression | undefined;
 
-        if (this._constructor.SUBQUERY_TOKENS.has(this.curr.tokenType)) {
-          expr = this.parseSelect();
-          this.matchRParen();
-        } else if (
-          prev
+      if (this._constructor.SUBQUERY_TOKENS.has(this.curr.tokenType)) {
+        expr = this.parseSelect();
+        this.matchRParen();
+      } else if (
+        prev
           && (prev.tokenType === TokenType.LIKE || prev.tokenType === TokenType.ILIKE)
-        ) {
-          this.advance(-1);
-          expr = this.parseBitwise();
-        }
-
-        if (expr) {
-          return this.expression(subqueryPredicate, {
-            comments,
-            this: expr,
-          });
-        }
+      ) {
+        this.advance(-1);
+        expr = this.parseBitwise();
       }
 
-      const functionsMap = functions ?? this._constructor.FUNCTIONS;
-
-      const functionBuilder = functionsMap[upper];
-      const knownFunction = functionBuilder && !anonymous;
-
-      const alias =
-        !knownFunction || this._constructor.FUNCTIONS_WITH_ALIASED_ARGS.has(upper);
-      const args = this.parseFunctionArgs({
-        alias,
-      });
-
-      const postFuncComments = this.curr?.comments;
-      let isKnownFunction = knownFunction;
-
-      if (isKnownFunction && postFuncComments) {
-        if (
-          postFuncComments.some((comment) =>
-            comment.trimStart().startsWith(SQLGLOT_ANONYMOUS))
-        ) {
-          isKnownFunction = false;
-        }
-      }
-
-      const argsWithPropEq = alias && isKnownFunction ? this.kvToPropEq(args) : args;
-
-      let thisExpr: Expression;
-
-      if (isKnownFunction) {
-        let func: Expression;
-
-        if (1 < functionBuilder.length) {
-          func = functionBuilder(argsWithPropEq, {
-            dialect: this.dialect,
-          });
-        } else {
-          func = functionBuilder(argsWithPropEq);
-        }
-
-        func = this.validateExpression(func, argsWithPropEq);
-        if (this._dialectConstructor.PRESERVE_ORIGINAL_NAMES) {
-          func.meta.name = thisText;
-        }
-
-        thisExpr = func;
-      } else {
-        let thisValue: Expression | string = thisText;
-
-        if (tokenType === TokenType.IDENTIFIER) {
-          thisValue = new IdentifierExpr({
-            this: thisText,
-            quoted: true,
-          }).updatePositions(token);
-        }
-
-        thisExpr = this.expression(AnonymousExpr, {
-          this: thisValue,
-          expressions: args,
+      if (expr) {
+        return this.expression(subqueryPredicate, {
+          comments,
+          this: expr,
         });
       }
+    }
 
-      thisExpr = thisExpr.updatePositions(token);
+    const functionsMap = functions ?? this._constructor.FUNCTIONS;
 
-      if (thisExpr instanceof Expression) {
-        thisExpr.addComments(comments);
+    const functionBuilder = functionsMap[upper];
+    const knownFunction = functionBuilder && !anonymous;
+
+    const alias =
+      !knownFunction || this._constructor.FUNCTIONS_WITH_ALIASED_ARGS.has(upper);
+    const args = this.parseFunctionArgs({
+      alias,
+    });
+
+    const postFuncComments = this.curr?.comments;
+    let isKnownFunction = knownFunction;
+
+    if (isKnownFunction && postFuncComments) {
+      if (
+        postFuncComments.some((comment) =>
+          comment.trimStart().startsWith(SQLGLOT_ANONYMOUS))
+      ) {
+        isKnownFunction = false;
+      }
+    }
+
+    const argsWithPropEq = alias && isKnownFunction ? this.kvToPropEq(args) : args;
+
+    let thisExpr: Expression;
+
+    if (isKnownFunction) {
+      let func: Expression;
+
+      func = 1 < functionBuilder.length
+        ? functionBuilder(argsWithPropEq, {
+          dialect: this.dialect,
+        })
+        : functionBuilder(argsWithPropEq);
+
+      func = this.validateExpression(func, argsWithPropEq);
+      if (this._dialectConstructor.PRESERVE_ORIGINAL_NAMES) {
+        func.meta.name = thisText;
       }
 
-      this.matchRParen(thisExpr);
+      thisExpr = func;
+    } else {
+      let thisValue: Expression | string = thisText;
 
-      return this.parseWindow(thisExpr);
+      if (tokenType === TokenType.IDENTIFIER) {
+        thisValue = new IdentifierExpr({
+          this: thisText,
+          quoted: true,
+        }).updatePositions(token);
+      }
+
+      thisExpr = this.expression(AnonymousExpr, {
+        this: thisValue,
+        expressions: args,
+      });
     }
+
+    thisExpr = thisExpr.updatePositions(token);
+
+    if (thisExpr instanceof Expression) {
+      thisExpr.addComments(comments);
+    }
+
+    this.matchRParen(thisExpr);
+
+    return this.parseWindow(thisExpr);
+
   }
 
   toPropEq (expression: Expression, _index: number): Expression {
@@ -15432,15 +15400,13 @@ export class Parser {
 
     let thisExpr: Expression | undefined;
 
-    if (this.match(TokenType.DISTINCT)) {
-      thisExpr = this.expression(DistinctExpr, {
+    thisExpr = this.match(TokenType.DISTINCT)
+      ? this.expression(DistinctExpr, {
         expressions: this.parseCsv(this.parseDisjunction.bind(this)),
-      });
-    } else {
-      thisExpr = this.parseSelectOrExpression({
+      })
+      : this.parseSelectOrExpression({
         alias,
       });
-    }
 
     return this.parseLimit(
       this.parseRespectOrIgnoreNulls(
@@ -15713,22 +15679,18 @@ export class Parser {
 
     let mode: string | undefined;
 
-    if (
-      this.matchTextSeq([
-        'WITH',
-        'SYNC',
-        'MODE',
-      ])
+    mode = this.matchTextSeq([
+      'WITH',
+      'SYNC',
+      'MODE',
+    ])
       || this.matchTextSeq([
         'WITH',
         'ASYNC',
         'MODE',
       ])
-    ) {
-      mode = `WITH ${this.tokens[this.index - 2].text.toUpperCase()} MODE`;
-    } else {
-      mode = undefined;
-    }
+      ? `WITH ${this.tokens[this.index - 2].text.toUpperCase()} MODE`
+      : undefined;
 
     if (this.matchTexts(Object.keys(this._constructor.ANALYZE_EXPRESSION_PARSERS))) {
       innerExpression =
@@ -15987,12 +15949,11 @@ export class Parser {
       if (this.match(TokenType.INSERT)) {
         const thisValue = this.parseStar();
 
-        if (thisValue) {
-          then = this.expression(InsertExpr, {
+        then = thisValue
+          ? this.expression(InsertExpr, {
             this: thisValue,
-          });
-        } else {
-          then = this.expression(InsertExpr, {
+          })
+          : this.expression(InsertExpr, {
             this: this.matchTextSeq('ROW')
               ? var_('ROW')
               : this.parseValue({
@@ -16001,20 +15962,17 @@ export class Parser {
             expression: this.matchTextSeq('VALUES') && this.parseValue(),
             where: this.parseWhere(),
           });
-        }
       } else if (this.match(TokenType.UPDATE)) {
         const expressions = this.parseStar();
 
-        if (expressions) {
-          then = this.expression(UpdateExpr, {
+        then = expressions
+          ? this.expression(UpdateExpr, {
             expressions,
-          });
-        } else {
-          then = this.expression(UpdateExpr, {
+          })
+          : this.expression(UpdateExpr, {
             expressions: this.match(TokenType.SET) && this.parseCsv(this.parseEquality.bind(this)),
             where: this.parseWhere(),
           });
-        }
       } else if (this.match(TokenType.DELETE)) {
         then = this.expression(VarExpr, {
           this: this.prev?.text ?? '',
@@ -17593,7 +17551,9 @@ export class Parser {
       const parser =
         this._constructor.PIPE_SYNTAX_TRANSFORM_PARSERS[this.curr?.text.toUpperCase() ?? ''];
 
-      if (!parser) {
+      if (parser) {
+        result = parser.call(this, result as SelectExpr);
+      } else {
         let parsedQuery = this.parsePipeSyntaxSetOperator(result);
 
         parsedQuery = parsedQuery || this.parsePipeSyntaxJoin(result);
@@ -17603,8 +17563,6 @@ export class Parser {
           break;
         }
         result = parsedQuery;
-      } else {
-        result = parser.call(this, result as SelectExpr);
       }
     }
 

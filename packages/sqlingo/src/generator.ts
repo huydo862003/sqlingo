@@ -2610,11 +2610,7 @@ export class Generator {
     let thisSql: string;
 
     // Check if the expression is one that should not be accessed via the 'this' key
-    if (typeof expression !== 'string' && UNWRAPPED_QUERIES.some((cls) => expression instanceof cls)) {
-      thisSql = this.sql(expression);
-    } else {
-      thisSql = this.sql(expression, 'this');
-    }
+    thisSql = typeof expression !== 'string' && UNWRAPPED_QUERIES.some((cls) => expression instanceof cls) ? this.sql(expression) : this.sql(expression, 'this');
 
     if (!thisSql) {
       return '()';
@@ -2773,7 +2769,7 @@ export class Generator {
     separated = false,
   ): string {
     const commentsToUse = this.comments
-      ? (comments !== undefined ? comments : expression?.comments)
+      ? (comments === undefined ? expression?.comments : comments)
       : undefined;
 
     if (!commentsToUse || commentsToUse.length === 0) {
@@ -2942,14 +2938,12 @@ export class Generator {
   compressColumnConstraintSql (expression: CompressColumnConstraintExpr): string {
     let thisStr: string;
 
-    if (Array.isArray(expression.args.this)) {
-      thisStr = this.wrap(this.expressions(expression, {
+    thisStr = Array.isArray(expression.args.this)
+      ? this.wrap(this.expressions(expression, {
         key: 'this',
         flat: true,
-      }));
-    } else {
-      thisStr = this.sql(expression, 'this');
-    }
+      }))
+      : this.sql(expression, 'this');
 
     return `COMPRESS ${thisStr}`;
   }
@@ -2975,7 +2969,7 @@ export class Generator {
     let cycleSql = '';
 
     if (cycle !== undefined) {
-      cycleSql = `${!cycle ? ' NO' : ''} CYCLE`;
+      cycleSql = `${cycle ? '' : ' NO'} CYCLE`;
       cycleSql = !startStr && !incrementStr ? cycleSql.trim() : cycleSql;
     }
 
@@ -3232,11 +3226,7 @@ export class Generator {
 
     let propertiesExpression: string;
 
-    if (this._constructor.EXPRESSION_PRECEDES_PROPERTIES_CREATABLES.has(kind)) {
-      propertiesExpression = `${expressionSql}${propertiesSql}`;
-    } else {
-      propertiesExpression = `${propertiesSql}${expressionSql}`;
-    }
+    propertiesExpression = this._constructor.EXPRESSION_PRECEDES_PROPERTIES_CREATABLES.has(kind) ? `${expressionSql}${propertiesSql}` : `${propertiesSql}${expressionSql}`;
 
     expressionSql = `CREATE${modifiers} ${kind}${concurrently}${existsSql} ${thisSql}${propertiesExpression}${postexpressionPropsSql}${indexSql}${noSchemaBinding}${clone}`;
 
@@ -3571,11 +3561,7 @@ export class Generator {
     if (!this.dialect._constructor.UNICODE_START || (escape && !this._constructor.SUPPORTS_UESCAPE)) {
       const replacement = this._constructor.UNICODE_SUBSTITUTE || escapeSubstitute;
 
-      if (typeof replacement === 'function') {
-        resultThis = resultThis.replace(escapePattern, replacement);
-      } else {
-        resultThis = resultThis.replace(escapePattern, replacement);
-      }
+      resultThis = typeof replacement === 'function' ? resultThis.replace(escapePattern, replacement) : resultThis.replace(escapePattern, replacement);
     }
 
     return `${leftQuote}${resultThis}${rightQuote}${escapeSql}`;
@@ -3637,7 +3623,7 @@ export class Generator {
       const typeMapping = typeValue && this._constructor.TYPE_MAPPING.get(typeValue);
       const isKnownKind = typeValue !== undefined && (Object.values(DataTypeExprKind) as string[]).includes(typeValue);
 
-      typeSql = typeMapping !== undefined ? typeMapping : (typeValue && (isKnownKind ? camelToScreamingSnakeCase(typeValue) : typeValue));
+      typeSql = typeMapping === undefined ? (typeValue && (isKnownKind ? camelToScreamingSnakeCase(typeValue) : typeValue)) : typeMapping;
     }
 
     if (interior) {
@@ -3711,11 +3697,7 @@ export class Generator {
     tables = tables ? ` ${tables}` : '';
     let expressionSql: string;
 
-    if (this._constructor.RETURNING_END) {
-      expressionSql = `${thisClause}${using}${cluster}${where}${returning}${order}${limit}`;
-    } else {
-      expressionSql = `${returning}${thisClause}${using}${cluster}${where}${order}${limit}`;
-    }
+    expressionSql = this._constructor.RETURNING_END ? `${thisClause}${using}${cluster}${where}${returning}${order}${limit}` : `${returning}${thisClause}${using}${cluster}${where}${order}${limit}`;
 
     return this.prependCtes(expression, `DELETE${hint}${tables}${expressionSql}`);
   }
@@ -3970,7 +3952,7 @@ export class Generator {
 
     table = table ? `${this._constructor.INDEX_ON} ${table}` : '';
 
-    const index = !table ? 'INDEX ' : '';
+    const index = table ? '' : 'INDEX ';
 
     const params = this.sql(expression, 'params');
 
@@ -4143,13 +4125,13 @@ export class Generator {
     for (const p of expressions) {
       const pLoc = this._constructor.PROPERTIES_LOCATION.get(p._constructor) || PropertiesLocation.UNSUPPORTED;
 
-      if (pLoc !== PropertiesLocation.UNSUPPORTED) {
+      if (pLoc === PropertiesLocation.UNSUPPORTED) {
+        this.unsupported(`Unsupported property ${p._constructor.key}`);
+      } else {
         if (!propertiesLocs.has(pLoc)) {
           propertiesLocs.set(pLoc, []);
         }
         propertiesLocs.get(pLoc)?.push(p);
-      } else {
-        this.unsupported(`Unsupported property ${p._constructor.key}`);
       }
     }
 
@@ -4372,11 +4354,7 @@ export class Generator {
 
     let forValuesOrDefault: Expression | string = expression.args.expression ?? '';
 
-    if (forValuesOrDefault instanceof PartitionBoundSpecExpr) {
-      forValuesOrDefault = ` FOR VALUES ${this.sql(forValuesOrDefault)}`;
-    } else {
-      forValuesOrDefault = ' DEFAULT';
-    }
+    forValuesOrDefault = forValuesOrDefault instanceof PartitionBoundSpecExpr ? ` FOR VALUES ${this.sql(forValuesOrDefault)}` : ' DEFAULT';
 
     return `PARTITION OF ${thisStr}${forValuesOrDefault}`;
   }
@@ -4398,7 +4376,7 @@ export class Generator {
     let statisticsSql = '';
 
     if (statistics !== undefined) {
-      statisticsSql = ` AND ${!statistics ? 'NO ' : ''}STATISTICS`;
+      statisticsSql = ` AND ${statistics ? '' : 'NO '}STATISTICS`;
     }
 
     return `${dataSql}${statisticsSql}`;
@@ -4463,11 +4441,7 @@ export class Generator {
     const defaultValues = expression.args.default ? 'DEFAULT VALUES' : '';
     const returning = this.sql(expression, 'returning');
 
-    if (this._constructor.RETURNING_END) {
-      expressionSql = `${expressionSql}${onConflictStr}${defaultValues}${returning}`;
-    } else {
-      expressionSql = `${returning}${expressionSql}${onConflictStr}`;
-    }
+    expressionSql = this._constructor.RETURNING_END ? `${expressionSql}${onConflictStr}${defaultValues}${returning}` : `${returning}${expressionSql}${onConflictStr}`;
 
     const partition = this.sql(expression, 'partition');
     const partitionStr = partition ? ` ${partition}` : '';
@@ -4695,10 +4669,10 @@ export class Generator {
     const indexed = expression.args.indexed;
     let indexedStr: string;
 
-    if (indexed !== undefined) {
-      indexedStr = indexed ? ` INDEXED BY ${this.sql(indexed)}` : ' NOT INDEXED';
-    } else {
+    if (indexed === undefined) {
       indexedStr = '';
+    } else {
+      indexedStr = indexed ? ` INDEXED BY ${this.sql(indexed)}` : ' NOT INDEXED';
     }
 
     return `${only}${tableStr}${changes}${partition}${fileFormat}${preAlias}${alias}${indexedStr}${hints}${pivots}${postAlias}${joins}${laterals}${ordinality}`;
@@ -4741,9 +4715,7 @@ export class Generator {
       const thisStr = this.sql(expression, 'this');
       let sql: string;
 
-      if (!expressions) {
-        sql = `UNPIVOT ${thisStr}`;
-      } else {
+      if (expressions) {
         const on = `${this.seg('ON')} ${expressions}`;
         let into = this.sql(expression, 'into');
 
@@ -4755,6 +4727,8 @@ export class Generator {
 
         using = using ? `${this.seg('USING')} ${using}` : '';
         sql = `${direction} ${thisStr}${on}${into}${using}${group}`;
+      } else {
+        sql = `UNPIVOT ${thisStr}`;
       }
 
       return this.prependCtes(expression, sql);
@@ -4779,10 +4753,10 @@ export class Generator {
     const includeNulls = expression.args.includeNulls;
     let nulls: string;
 
-    if (includeNulls !== undefined) {
-      nulls = includeNulls ? ' INCLUDE NULLS ' : ' EXCLUDE NULLS ';
-    } else {
+    if (includeNulls === undefined) {
       nulls = '';
+    } else {
+      nulls = includeNulls ? ' INCLUDE NULLS ' : ' EXCLUDE NULLS ';
     }
 
     let defaultOnNull = this.sql(expression, 'defaultOnNull');
@@ -4878,11 +4852,7 @@ export class Generator {
     const limit = this.sql(expression, 'limit');
     let expressionSql: string;
 
-    if (this._constructor.RETURNING_END) {
-      expressionSql = `${fromSql}${whereSql}${returning}`;
-    } else {
-      expressionSql = `${returning}${fromSql}${whereSql}`;
-    }
+    expressionSql = this._constructor.RETURNING_END ? `${fromSql}${whereSql}${returning}` : `${returning}${fromSql}${whereSql}`;
     let options = this.expressions(expression, {
       key: 'options',
     });
@@ -5128,11 +5098,7 @@ export class Generator {
     const genClass = this._constructor;
     let side: string | undefined;
 
-    if (!genClass.SEMI_ANTI_JOIN_WITH_SIDE && (expression.args.kind === JoinExprKind.SEMI || expression.args.kind === JoinExprKind.ANTI)) {
-      side = undefined;
-    } else {
-      side = expression.args.side?.toUpperCase();
-    }
+    side = !genClass.SEMI_ANTI_JOIN_WITH_SIDE && (expression.args.kind === JoinExprKind.SEMI || expression.args.kind === JoinExprKind.ANTI) ? undefined : expression.args.side?.toUpperCase();
 
     const opSql = [
       expression.args.method,
@@ -5169,11 +5135,7 @@ export class Generator {
       });
       const space = this.pretty ? this.seg(' '.repeat(this.pad)) : ' ';
 
-      if (using) {
-        onSql = `${space}USING (${onSql})`;
-      } else {
-        onSql = `${space}ON ${onSql}`;
-      }
+      onSql = using ? `${space}USING (${onSql})` : `${space}ON ${onSql}`;
     } else if (!opSql) {
       // Check for Lateral with cross_apply
       if (thisExpr instanceof LateralExpr && thisExpr.args.crossApply !== undefined) {
@@ -5183,7 +5145,7 @@ export class Generator {
       return `, ${thisSql}`;
     }
 
-    const finalOp = expression.args.kind !== JoinExprKind.STRAIGHT_JOIN ? (opSql ? `${opSql} JOIN` : 'JOIN') : opSql;
+    const finalOp = expression.args.kind === JoinExprKind.STRAIGHT_JOIN ? opSql : (opSql ? `${opSql} JOIN` : 'JOIN');
 
     const pivots = this.expressions(expression, {
       key: 'pivots',
@@ -5952,9 +5914,9 @@ export class Generator {
   }
 
   placeholderSql (expression: PlaceholderExpr): string {
-    return expression.args.this !== undefined
-      ? `${this._constructor.NAMED_PLACEHOLDER_TOKEN}${expression.name}`
-      : '?';
+    return expression.args.this === undefined
+      ? '?'
+      : `${this._constructor.NAMED_PLACEHOLDER_TOKEN}${expression.name}`;
   }
 
   subquerySql (expression: SubqueryExpr, options: {
@@ -6025,14 +5987,12 @@ export class Generator {
 
     if (this._constructor.UNNEST_WITH_ORDINALITY) {
       suffix = offset ? ` WITH ORDINALITY${aliasStr}` : aliasStr;
+    } else if (offset instanceof Expression) {
+      suffix = `${aliasStr} WITH OFFSET AS ${this.sql(offset)}`;
+    } else if (offset) {
+      suffix = `${aliasStr} WITH OFFSET`;
     } else {
-      if (offset instanceof Expression) {
-        suffix = `${aliasStr} WITH OFFSET AS ${this.sql(offset)}`;
-      } else if (offset) {
-        suffix = `${aliasStr} WITH OFFSET`;
-      } else {
-        suffix = aliasStr;
-      }
+      suffix = aliasStr;
     }
 
     return `UNNEST(${args})${suffix}`;
@@ -6181,7 +6141,7 @@ export class Generator {
       indexOffset,
     } = options;
 
-    const offset = (indexOffset !== undefined ? indexOffset : this.dialect._constructor.INDEX_OFFSET) - (expression.args.offset || 0);
+    const offset = (indexOffset === undefined ? this.dialect._constructor.INDEX_OFFSET : indexOffset) - (expression.args.offset || 0);
     const bracketThis = expression.args.this instanceof Expression ? expression.args.this : new Expression({});
 
     return applyIndexOffset(bracketThis, expression.args.expressions || [], offset, {
@@ -6474,17 +6434,15 @@ export class Generator {
   matchAgainstSql (expression: MatchAgainstExpr): string {
     let exprs: (string | Expression)[] = expression.args.expressions || [];
 
-    if (this._constructor.MATCH_AGAINST_TABLE_PREFIX) {
-      exprs = exprs.map((expr) => {
+    exprs = this._constructor.MATCH_AGAINST_TABLE_PREFIX
+      ? exprs.map((expr) => {
         if (expr instanceof TableExpr) {
           return `TABLE ${this.sql(expr)}`;
         }
 
         return expr;
-      });
-    } else {
-      exprs = expression.args.expressions || [];
-    }
+      })
+      : expression.args.expressions || [];
 
     const modifier = expression.args.modifier;
     const modifierPart = modifier ? ` ${modifier}` : '';
@@ -6828,7 +6786,7 @@ export class Generator {
         const aliasSql = this.sql(converted);
 
         return `${this.sql(expression, 'this')} AS ${aliasSql}`;
-      } else if (!identifierAlias && literalAlias && this._constructor.UNPIVOT_ALIASES_ARE_IDENTIFIERS) {
+      } if (!identifierAlias && literalAlias && this._constructor.UNPIVOT_ALIASES_ARE_IDENTIFIERS) {
         const converted = toIdentifier((alias as Expression).name);
         const aliasSql = this.sql(converted);
 
@@ -7725,11 +7683,7 @@ export class Generator {
 
     let name: string | undefined;
 
-    if (this.dialect._constructor.PRESERVE_ORIGINAL_NAMES) {
-      name = (expression.meta?.name as string | undefined) || (expression._constructor as typeof FuncExpr).sqlName();
-    } else {
-      name = (expression._constructor as typeof FuncExpr).sqlName();
-    }
+    name = this.dialect._constructor.PRESERVE_ORIGINAL_NAMES ? (expression.meta?.name as string | undefined) || (expression._constructor as typeof FuncExpr).sqlName() : (expression._constructor as typeof FuncExpr).sqlName();
 
     return this.func(name, args);
   }
@@ -7923,7 +7877,7 @@ export class Generator {
       expressions = expressions ? ` ${expressions}` : '';
     }
 
-    return expressions.trim() !== '' ? `${thisStr}${expressions}` : thisStr;
+    return expressions.trim() === '' ? thisStr : `${thisStr}${expressions}`;
   }
 
   joinHintSql (expression: JoinHintExpr): string {
@@ -9132,10 +9086,10 @@ export class Generator {
 
     if (_with === undefined || _with === null) {
       withSql = '';
-    } else if (!_with) {
-      withSql = ' WITHOUT';
-    } else {
+    } else if (_with) {
       withSql = ' WITH';
+    } else {
+      withSql = ' WITHOUT';
     }
 
     const uniqueSql = expression.args.unique ? ' UNIQUE KEYS' : '';
@@ -9189,27 +9143,15 @@ export class Generator {
     const empty = expression.args.empty;
     let emptyStr = '';
 
-    if (empty instanceof Expression) {
-      emptyStr = `DEFAULT ${this.sql(empty)} ON EMPTY`;
-    } else {
-      emptyStr = this.sql(expression, 'empty');
-    }
+    emptyStr = empty instanceof Expression ? `DEFAULT ${this.sql(empty)} ON EMPTY` : this.sql(expression, 'empty');
 
     const error = expression.args.error;
     let errorStr = '';
 
-    if (error instanceof Expression) {
-      errorStr = `DEFAULT ${this.sql(error)} ON ERROR`;
-    } else {
-      errorStr = this.sql(expression, 'error');
-    }
+    errorStr = error instanceof Expression ? `DEFAULT ${this.sql(error)} ON ERROR` : this.sql(expression, 'error');
 
     if (errorStr && emptyStr) {
-      if (this._constructor.ON_CONDITION_EMPTY_BEFORE_ERROR) {
-        errorStr = `${emptyStr} ${errorStr}`;
-      } else {
-        errorStr = `${errorStr} ${emptyStr}`;
-      }
+      errorStr = this._constructor.ON_CONDITION_EMPTY_BEFORE_ERROR ? `${emptyStr} ${errorStr}` : `${errorStr} ${emptyStr}`;
       emptyStr = '';
     }
 
@@ -9870,9 +9812,10 @@ export class Generator {
 
     if (expression instanceof PutExpr) {
       return `PUT ${thisStr} ${target}${propsSql}`;
-    } else {
-      return `GET ${target} ${thisStr}${propsSql}`;
     }
+
+    return `GET ${target} ${thisStr}${propsSql}`;
+
   }
 
   translateCharactersSql (expression: TranslateCharactersExpr): string {

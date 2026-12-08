@@ -291,13 +291,11 @@ export function toNode (
 
     let index: number;
 
-    if (typeof column === 'number') {
-      index = column;
-    } else {
-      index = scope.expression.selects.findIndex(
+    index = typeof column === 'number'
+      ? column
+      : scope.expression.selects.findIndex(
         (s) => s.aliasOrName === column || s.isStar,
       );
-    }
 
     if (index === -1) {
       throw new Error(`Could not find ${column} in ${scope.expression}`);
@@ -369,11 +367,7 @@ export function toNode (
     for (const sourceVal of Array.from(scope.sources.values())) {
       let sourceExpr;
 
-      if (sourceVal instanceof Scope) {
-        sourceExpr = sourceVal.expression;
-      } else {
-        sourceExpr = sourceVal;
-      }
+      sourceExpr = sourceVal instanceof Scope ? sourceVal.expression : sourceVal;
       node.downstream.push(
         new Node({
           name: select.sql({

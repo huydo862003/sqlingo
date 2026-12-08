@@ -221,14 +221,14 @@ export class Resolver {
 
       if (side === JoinExprKind.LEFT) {
         return left;
-      } else if (side === JoinExprKind.FULL) {
+      } if (side === JoinExprKind.FULL) {
         const combined = [
           ...left,
           ...right,
         ];
 
         return Array.from(new Set(combined));
-      } else if (kind === SetOperationExprKind.INNER) {
+      } if (kind === SetOperationExprKind.INNER) {
         const leftSet = new Set(left);
         const rightSet = new Set(right);
 
@@ -288,11 +288,7 @@ export class Resolver {
               if (colType?.isType(DataTypeExprKind.ARRAY)) {
                 const elementTypes = colType.args.expressions;
 
-                if (elementTypes && 0 < elementTypes.length) {
-                  unnest.type = elementTypes[0].copy();
-                } else {
-                  unnest.type = colType.copy();
-                }
+                unnest.type = elementTypes && 0 < elementTypes.length ? elementTypes[0].copy() : colType.copy();
               }
             }
           }
@@ -382,13 +378,13 @@ export class Resolver {
   private getTableNameFromSources (columnName: string, sourceColumns?: Map<string, string[]>): string | undefined {
     let unambiguousColumns: Map<string, string>;
 
-    if (!sourceColumns) {
+    if (sourceColumns) {
+      unambiguousColumns = this.getUnambiguousColumns(sourceColumns);
+    } else {
       if (!this.unambiguousColumns) {
         this.unambiguousColumns = this.getUnambiguousColumns(this.getAllSourceColumns());
       }
       unambiguousColumns = this.unambiguousColumns;
-    } else {
-      unambiguousColumns = this.getUnambiguousColumns(sourceColumns);
     }
 
     return unambiguousColumns.get(columnName);
