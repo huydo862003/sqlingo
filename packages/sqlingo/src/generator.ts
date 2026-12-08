@@ -7683,7 +7683,9 @@ export class Generator {
 
     let name: string | undefined;
 
-    name = this.dialect._constructor.PRESERVE_ORIGINAL_NAMES ? (expression.meta?.name as string | undefined) || (expression._constructor as typeof FuncExpr).sqlName() : (expression._constructor as typeof FuncExpr).sqlName();
+    name = this.dialect._constructor.PRESERVE_ORIGINAL_NAMES
+      ? (expression.meta?.name as string | undefined) || (expression._constructor as typeof FuncExpr).sqlName()
+      : (expression._constructor as typeof FuncExpr).sqlName();
 
     return this.func(name, args);
   }

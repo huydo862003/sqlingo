@@ -3,12 +3,6 @@ import {
 } from '@hdnax/nuclint';
 
 export default [
-  {
-    rules: {
-      'custom/no-export-star': 'off',
-      'custom/no-abbreviation': 'off',
-    },
-  },
   ...baseConfig,
   ...vueConfig.map((config) => ({
     files: ['./homepage/**/*.vue'],
@@ -47,6 +41,17 @@ export default [
       'custom/no-import-alias': 'off',
       'unicorn/prevent-abbreviations': 'off',
       'unicorn/name-replacements': 'off',
+    },
+  },
+  {
+    rules: {
+      'custom/no-export-star': 'off',
+      'custom/no-abbreviation': 'off',
+      'custom/no-trailing-period-comments': 'off',
+      'custom/no-heavy-comments': 'off',
+      'custom/no-uncommented-blocks': 'off',
+      'custom/no-lowercase-block-comment': 'off',
+      'custom/function-verb-prefix': 'off',
     },
   },
   {
