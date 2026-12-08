@@ -20,6 +20,7 @@ minimumReleaseAgeExclude:
   - '@typerighter/rpc-client'
   - '@typerighter/rpc-server'
   - typerighter
+  - '@hdnax/genuix@0.19.2'
 
 allowBuilds:
   '@typerighter/rpc-server': true
