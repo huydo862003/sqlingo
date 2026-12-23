@@ -31,7 +31,7 @@
     "@unhead/vue": "^3.4.3",
     "@vitejs/plugin-vue": "^6.0.9",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^7.3.8",
     "vite-ssg": "^28.3.0",
     "vitest": "^5.0.3",
