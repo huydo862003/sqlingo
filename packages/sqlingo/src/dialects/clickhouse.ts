@@ -61,6 +61,7 @@ import {
   DateAddExpr,
   DateDiffExpr,
   TimestampTruncExpr,
+  DateTruncExpr,
   ArrayContainsExpr,
   TimeToStrExpr,
   TsOrDsToTimestampExpr,
@@ -3054,7 +3055,7 @@ export class ClickHouseGenerator extends Generator {
     return this.func('groupConcat', thisNode ? [thisNode] : []);
   }
 
-  timestampTruncSql (expression: TimestampTruncExpr): string {
+  timestampTruncSql (expression: DateTruncExpr | TimestampTruncExpr): string {
     let unit = unitToStr(expression);
 
     // https://clickhouse.com/docs/whats-new/changelog/2023#improvement
@@ -3072,6 +3073,10 @@ export class ClickHouseGenerator extends Generator {
       expression.args.this,
       expression.args.zone,
     ]);
+  }
+
+  dateTruncSql (expression: DateTruncExpr): string {
+    return this.timestampTruncSql(expression);
   }
 }
 
