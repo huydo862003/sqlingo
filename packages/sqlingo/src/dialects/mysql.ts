@@ -1236,9 +1236,17 @@ class MySQLParser extends Parser {
       targetId = this.parseIdVar();
     }
 
-    const log = this.matchTextSeq(['IN'])
-      ? this.parseString()
-      : undefined;
+    let log: Expression | undefined = undefined;
+    const logIndex = this.index;
+
+    if (this.matchTextSeq(['IN'])) {
+      log = this.parseString() || undefined;
+
+      if (!log) {
+        this.retreat(logIndex);
+      }
+    }
+
     let position: Expression | undefined = undefined;
     let db: Expression | undefined = undefined;
 
@@ -1246,7 +1254,7 @@ class MySQLParser extends Parser {
       position = this.matchTextSeq(['FROM'])
         ? this.parseNumber()
         : undefined;
-    } else if (this.match(TokenType.FROM)) {
+    } else if (this.match(TokenType.FROM) || this.matchTextSeq(['IN'])) {
       db = this.parseIdVar();
     } else if (this.match(TokenType.DOT)) {
       db = targetId;
