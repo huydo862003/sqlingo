@@ -6599,9 +6599,10 @@ export class Generator {
     const kind = this.sql(expression, 'kind');
     const kindStr = kind ? ` ${kind}` : '';
 
+    const formatJson = expression.args.formatJson ? ' FORMAT JSON' : '';
     const ordinality = expression.args.ordinality ? ' FOR ORDINALITY' : '';
 
-    return `${thisStr}${kindStr}${pathStr}${ordinality}`;
+    return `${thisStr}${kindStr}${formatJson}${pathStr}${ordinality}`;
   }
 
   jsonSchemaSql (expression: JsonSchemaExpr): string {

@@ -653,6 +653,9 @@ FROM JSON_TABLE(res, '$.info[*]' COLUMNS(
     );
     this.validateIdentity('CONVERT(\'foo\', \'dst\')');
     this.validateIdentity('CONVERT(\'foo\', \'dst\', \'src\')');
+    this.validateIdentity(
+      "SELECT * FROM JSON_TABLE(my_doc, '$.data[*]' COLUMNS(NAME VARCHAR2(200) PATH '$.name', DATA CLOB FORMAT JSON PATH '$.data')) j",
+    );
   }
 
   testConnectBy () {

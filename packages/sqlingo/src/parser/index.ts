@@ -13435,6 +13435,7 @@ export class Parser {
       nested = undefined;
     }
 
+    const formatJson = this.matchTextSeq(['FORMAT', 'JSON']) || undefined;
     const path = (this.matchTextSeq('PATH') || undefined) && this.parseString();
     const nestedSchema = nested && this.parseJsonSchema();
 
@@ -13446,6 +13447,7 @@ export class Parser {
         path,
         nestedSchema,
         ordinality,
+        formatJson,
       },
     );
   }

@@ -8811,6 +8811,7 @@ export type JsonColumnDefExprArgs = Merge<[
     path?: Expression;
     nestedSchema?: Expression;
     ordinality?: boolean;
+    formatJson?: boolean;
   },
 ]>;
 
@@ -8825,6 +8826,7 @@ export class JsonColumnDefExpr extends Expression {
     'path',
     'nestedSchema',
     'ordinality',
+    'formatJson',
   ]);
 
   declare args: JsonColumnDefExprArgs;
