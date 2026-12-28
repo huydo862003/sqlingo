@@ -1,5 +1,11 @@
 # sqlingo
 
+## 0.16.2
+
+### Patch Changes
+
+- Upgrade dependencies: vite 8, vitest 5.1, typescript 7, tsup 9, typerighter 0.76. Switch DTS generation from rollup-plugin-dts to tsc --emitDeclarationOnly for TypeScript 7 compatibility.
+
 ## 0.16.1
 
 ### Patch Changes
