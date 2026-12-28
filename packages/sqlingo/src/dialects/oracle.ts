@@ -76,6 +76,7 @@ import {
   literal,
   JsonArrayAggExpr,
   JsonArrayExpr,
+  GroupConcatExpr,
 } from '../expressions';
 import {
   seqGet,
@@ -87,6 +88,7 @@ import {
   buildFormattedTime,
   buildTimeToStrOrToChar,
   buildTrunc,
+  groupConcatSql,
   noIlikeSql,
   strPositionSql,
   toNumberWithNlsParam,
@@ -495,6 +497,9 @@ export class OracleParser extends Parser {
       },
       JSON_EXISTS: function (this: Parser) {
         return (this as OracleParser).parseJsonExists();
+      },
+      LISTAGG: function (this: Parser) {
+        return this.parseStringAgg();
       },
     };
   }
@@ -944,6 +949,11 @@ export class OracleGenerator extends Generator {
     m.set(UtcTimestampExpr, renameFunc('UTC_TIMESTAMP'));
     m.set(UtcTimeExpr, renameFunc('UTC_TIME'));
     m.set(SystimestampExpr, () => 'SYSTIMESTAMP');
+    m.set(GroupConcatExpr, function (this: Generator, e: GroupConcatExpr) {
+      return groupConcatSql.call(this, e, {
+        onOverflow: true,
+      });
+    });
 
     return m;
   }
