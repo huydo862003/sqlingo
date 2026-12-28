@@ -3282,10 +3282,6 @@ class SnowflakeGenerator extends Generator {
         },
       ],
       [
-        ListExpr,
-        renameFunc('ARRAY_AGG'),
-      ],
-      [
         LocationPropertyExpr,
         function (this: Generator, e: LocationPropertyExpr) {
           return `LOCATION=${this.sql(e, 'this')}`;

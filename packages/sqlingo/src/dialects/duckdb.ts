@@ -2532,6 +2532,7 @@ class DuckDBParser extends Parser {
         }),
         JSON_EXTRACT_PATH: buildExtractJsonWithPath(JsonExtractExpr),
         JSON_EXTRACT_STRING: buildExtractJsonWithPath(JsonExtractScalarExpr),
+        LIST: (args: unknown[]) => ArrayAggExpr.fromArgList(args),
         LIST_DISTINCT: (args: unknown[]) => ArrayDistinctExpr.fromArgList(args),
         LIST_APPEND: (args: unknown[]) => ArrayAppendExpr.fromArgList(args),
         LIST_CONCAT: buildArrayConcat,
