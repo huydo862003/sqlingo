@@ -402,10 +402,10 @@ export class DialectTyping {
       }),
     });
     map.set(GenerateDateArrayExpr, {
-      annotator: (s: TypeAnnotator, e: GenerateDateArrayExpr) => s.setType(e, DataTypeExpr.build('ARRAY<DATE>')),
+      annotator: (s: TypeAnnotator, e: GenerateDateArrayExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<DATE>')),
     });
     map.set(GenerateTimestampArrayExpr, {
-      annotator: (s: TypeAnnotator, e: GenerateTimestampArrayExpr) => s.setType(e, DataTypeExpr.build('ARRAY<TIMESTAMP>')),
+      annotator: (s: TypeAnnotator, e: GenerateTimestampArrayExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<TIMESTAMP>')),
     });
     map.set(IfExpr, {
       annotator: (s: TypeAnnotator, e: IfExpr) => s.annotateByArgs(e, [

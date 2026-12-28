@@ -3328,7 +3328,7 @@ export function buildDefaultDecimalType (precision?: number, scale?: number): (d
     if (0 < (dtype.args.expressions?.length ?? 0) || precision === undefined) return dtype;
     const params = scale === undefined ? `${precision}` : `${precision}, ${scale}`;
 
-    return DataTypeExpr.build(`DECIMAL(${params})`) ?? dtype;
+    return DataTypeExpr.fromStr(`DECIMAL(${params})`) ?? dtype;
   };
 }
 

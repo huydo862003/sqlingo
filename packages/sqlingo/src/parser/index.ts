@@ -10579,7 +10579,7 @@ export class Parser {
       typeName = `${typeName}.${this.prev?.text ?? ''}`;
     }
 
-    return DataTypeExpr.build(typeName, {
+    return DataTypeExpr.fromStr(typeName, {
       dialect: this.dialect,
       udt: true,
     });
@@ -10628,7 +10628,7 @@ export class Parser {
 
         if (tokens && this._constructor.TYPE_TOKENS.has(tokens[0].tokenType)) {
           if (1 < tokens.length) {
-            return DataTypeExpr.build(identifier.name, {
+            return DataTypeExpr.fromStr(identifier.name, {
               dialect: this.dialect,
             });
           }
@@ -11045,7 +11045,7 @@ export class Parser {
   }
 
   parseVectorExpressions (expressions: Expression[]): Expression[] {
-    const dataType = DataTypeExpr.build(expressions[0].name, {
+    const dataType = DataTypeExpr.fromStr(expressions[0].name, {
       dialect: this.dialect,
     });
 
@@ -13882,7 +13882,7 @@ export class Parser {
     } else if (!to) {
       this.raiseError('Expected TYPE after CAST');
     } else if (to instanceof IdentifierExpr) {
-      to = DataTypeExpr.build(to.name, {
+      to = DataTypeExpr.fromStr(to.name, {
         dialect: this.dialect,
         udt: true,
       });

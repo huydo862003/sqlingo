@@ -561,7 +561,7 @@ class SingleStoreParser extends MySQL.Parser {
     }
 
     return [
-      DataTypeExpr.build(typeName, {
+      DataTypeExpr.fromStr(typeName, {
         dialect: this.dialect,
       })!,
       expressions[0],

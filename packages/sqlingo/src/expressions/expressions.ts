@@ -7513,6 +7513,17 @@ export class DataTypeExpr extends Expression {
     return dataTypeExp;
   }
 
+  static fromStr (
+    dtype: string,
+    options: {
+      dialect?: DialectType;
+      udt?: boolean;
+      [key: string]: unknown;
+    } = {},
+  ): DataTypeExpr | undefined {
+    return DataTypeExpr.build(dtype, options);
+  }
+
   /**
    * Checks whether this DataType matches one of the provided data types. Nested types or precision
    * will be compared using "structural equivalence" semantics, so e.g. array<int> != array<float>.

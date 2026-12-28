@@ -1559,7 +1559,7 @@ function generateDatetimeArraySql (
     // Cast TIMESTAMP array result back to DATE array for BQ semantics
     genSeries = new CastExpr({
       this: genSeries,
-      to: DataTypeExpr.build('ARRAY<DATE>'),
+      to: DataTypeExpr.fromStr('ARRAY<DATE>'),
     });
   }
 
@@ -1579,7 +1579,7 @@ function jsonExtractValueArraySql (
 
   return this.sql(new CastExpr({
     this: jsonExtract,
-    to: DataTypeExpr.build(dataType),
+    to: DataTypeExpr.fromStr(dataType),
   }));
 }
 
@@ -1628,7 +1628,7 @@ function isBinary (arg: unknown): boolean {
 
 function genWithCastToBlob (this: Generator, expression: Expression, resultSql: string): string {
   if (isBinary(expression)) {
-    const blob = DataTypeExpr.build('BLOB', {
+    const blob = DataTypeExpr.fromStr('BLOB', {
       dialect: DuckDB,
     });
 
@@ -1967,7 +1967,7 @@ function bitshiftSql (this: Generator, expression: BitwiseLeftShiftExpr | Bitwis
   if (resultIsBlob) {
     resultSql = this.sql(new CastExpr({
       this: resultSql,
-      to: DataTypeExpr.build('BLOB', {
+      to: DataTypeExpr.fromStr('BLOB', {
         dialect: DuckDB,
       }),
     }));
@@ -3844,7 +3844,7 @@ class DuckDBGenerator extends Generator {
       [
         ToVariantExpr,
         function (this: Generator, e: ToVariantExpr) {
-          return this.sql(cast(e.args.this, DataTypeExpr.build('VARIANT', {
+          return this.sql(cast(e.args.this, DataTypeExpr.fromStr('VARIANT', {
             dialect: DuckDB,
           })));
         },
@@ -5945,7 +5945,7 @@ FROM (
               }),
               expression: LiteralExpr.number(1000),
             }),
-            to: DataTypeExpr.build(castType, {
+            to: DataTypeExpr.fromStr(castType, {
               dialect: DuckDB,
             }),
           }),
@@ -5972,7 +5972,7 @@ FROM (
               LiteralExpr.string(fmt),
             ],
           }),
-          to: DataTypeExpr.build(castType, {
+          to: DataTypeExpr.fromStr(castType, {
             dialect: DuckDB,
           }),
         }),

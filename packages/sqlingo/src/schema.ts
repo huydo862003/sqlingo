@@ -756,7 +756,7 @@ export class MappingSchema extends multiInherit(AbstractMappingSchema, Schema) {
   private toDataType (schemaType: string, dialect?: DialectType): DataTypeExpr | undefined {
     if (!this._typeCache[schemaType]) {
       const d = dialect ? Dialect.getOrRaise(dialect) : this._dialect;
-      const expression = DataTypeExpr.build(schemaType, {
+      const expression = DataTypeExpr.fromStr(schemaType, {
         dialect: d,
         udt: d._constructor.SUPPORTS_USER_DEFINED_TYPES,
       });

@@ -439,7 +439,7 @@ export class BigQueryTyping {
     });
 
     map.set(GenerateTimestampArrayExpr, {
-      annotator: (s: TypeAnnotator, e: GenerateTimestampArrayExpr) => s.setType(e, DataTypeExpr.build('ARRAY<TIMESTAMP>', {
+      annotator: (s: TypeAnnotator, e: GenerateTimestampArrayExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<TIMESTAMP>', {
         dialect: s.dialect._constructor,
       })),
     });
@@ -449,13 +449,13 @@ export class BigQueryTyping {
     });
 
     map.set(JsonKeysAtDepthExpr, {
-      annotator: (s: TypeAnnotator, e: JsonKeysAtDepthExpr) => s.setType(e, DataTypeExpr.build('ARRAY<VARCHAR>', {
+      annotator: (s: TypeAnnotator, e: JsonKeysAtDepthExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<VARCHAR>', {
         dialect: s.dialect._constructor,
       })),
     });
 
     map.set(JsonValueArrayExpr, {
-      annotator: (s: TypeAnnotator, e: JsonValueArrayExpr) => s.setType(e, DataTypeExpr.build('ARRAY<VARCHAR>', {
+      annotator: (s: TypeAnnotator, e: JsonValueArrayExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<VARCHAR>', {
         dialect: s.dialect._constructor,
       })),
     });
@@ -477,7 +477,7 @@ export class BigQueryTyping {
     });
 
     map.set(ToCodePointsExpr, {
-      annotator: (s: TypeAnnotator, e: ToCodePointsExpr) => s.setType(e, DataTypeExpr.build('ARRAY<BIGINT>', {
+      annotator: (s: TypeAnnotator, e: ToCodePointsExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<BIGINT>', {
         dialect: s.dialect._constructor,
       })),
     });
