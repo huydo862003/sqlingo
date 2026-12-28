@@ -126,6 +126,7 @@ import {
   func,
   IdentifierExpr,
   SAFE_IDENTIFIER_RE,
+  DropPrimaryKeyExpr,
 } from '../expressions';
 import {
   type ExpressionMetadata,
@@ -1464,6 +1465,14 @@ class MySQLParser extends Parser {
       this: index,
       visible: visible,
     });
+  }
+
+  override parseAlterDropAction (): Expression | undefined {
+    if (this.matchPair(TokenType.DROP, TokenType.PRIMARY_KEY)) {
+      return this.expression(DropPrimaryKeyExpr, {});
+    }
+
+    return super.parseAlterDropAction();
   }
 
   override parseAlterTableRename (): AlterRenameExpr | RenameColumnExpr | RenameIndexExpr | undefined {

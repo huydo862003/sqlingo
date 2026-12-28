@@ -340,6 +340,7 @@ export enum ExpressionKey {
   DOT_PRODUCT = 'dotProduct',
   DROP = 'drop',
   DROP_PARTITION = 'dropPartition',
+  DROP_PRIMARY_KEY = 'dropPrimaryKey',
   DUPLICATE_KEY_PROPERTY = 'duplicateKeyProperty',
   DYNAMIC_PROPERTY = 'dynamicProperty',
   D_PIPE = 'dPipe',

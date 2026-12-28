@@ -8143,6 +8143,18 @@ export class DropPartitionExpr extends Expression {
   }
 }
 
+export class DropPrimaryKeyExpr extends Expression {
+  static key = ExpressionKey.DROP_PRIMARY_KEY;
+
+  static availableArgs = new Set<string>([]);
+
+  declare args: BaseExpressionArgs;
+
+  constructor (args: BaseExpressionArgs = {}) {
+    super(args);
+  }
+}
+
 export type ReplacePartitionExprArgs = Merge<[
   BaseExpressionArgs,
   {

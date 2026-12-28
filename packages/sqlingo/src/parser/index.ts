@@ -16413,6 +16413,10 @@ export class Parser {
     return drop;
   }
 
+  parseAlterDropAction (): Expression | undefined {
+    return this.parseDropColumn();
+  }
+
   parseDropPartition (options: {
     exists?: boolean;
   } = {}): DropPartitionExpr {
@@ -16699,7 +16703,7 @@ export class Parser {
 
     this.retreat(index);
 
-    return this.parseCsv(this.parseDropColumn.bind(this));
+    return this.parseCsv(this.parseAlterDropAction.bind(this));
   }
 
   parseAlterTableRename (): AlterRenameExpr | RenameColumnExpr | undefined {

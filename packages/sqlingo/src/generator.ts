@@ -83,6 +83,7 @@ import type {
   DistanceExpr,
   DistributeExpr,
   DropPartitionExpr,
+  DropPrimaryKeyExpr,
   EscapeExpr,
   ExistsExpr,
   ExecuteSqlExpr,
@@ -3726,6 +3727,10 @@ export class Generator {
     const sync = expression.args.sync ? ' SYNC' : '';
 
     return `DROP${temporary}${materialized}${iceberg} ${kindStr}${concurrentlySql}${existsSql}${thisStr}${onCluster}${expressions}${cascade}${restrict}${constraints}${purge}${sync}`;
+  }
+
+  dropPrimaryKeySql (_expression: DropPrimaryKeyExpr): string {
+    return 'DROP PRIMARY KEY';
   }
 
   setOperation (expression: SetOperationExpr): string {
