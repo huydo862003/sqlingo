@@ -451,6 +451,9 @@ export class Dialect {
   /** A `NULL` arg in `CONCAT` yields `NULL` by default, but in some dialects it yields an empty string */
   static CONCAT_COALESCE = false;
 
+  /** A `NULL` arg in `CONCAT_WS` yields `NULL` by default, but in some dialects it is skipped. */
+  static CONCAT_WS_COALESCE = false;
+
   /** Whether the `HEX` function returns a lowercase hexadecimal string */
   static HEX_LOWERCASE = false;
 

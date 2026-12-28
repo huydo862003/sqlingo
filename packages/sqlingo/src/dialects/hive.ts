@@ -950,6 +950,7 @@ class HiveParser extends Parser {
 class HiveGenerator extends Generator {
   // port from _Dialect metaclass logic
   static SUPPORTS_DECODE_CASE = false;
+  static CONCAT_WS_COALESCE = true;
   // port from _Dialect metaclass logic
   static readonly SELECT_KINDS: string[] = [];
   // port from _Dialect metaclass logic

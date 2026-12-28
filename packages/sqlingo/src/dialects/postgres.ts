@@ -1993,6 +1993,7 @@ export class Postgres extends Dialect {
   static INDEX_OFFSET = 1;
   static TYPED_DIVISION = true;
   static CONCAT_COALESCE = true;
+  static CONCAT_WS_COALESCE = true;
 
   static get NULL_ORDERING () {
     return NullOrdering.NULLS_ARE_LARGE;

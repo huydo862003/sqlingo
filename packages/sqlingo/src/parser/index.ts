@@ -1165,7 +1165,7 @@ export class Parser {
       }) => new ConcatWsExpr({
         expressions: args,
         safe: !dialect._constructor.STRICT_STRING_CONCAT,
-        coalesce: dialect._constructor.CONCAT_COALESCE,
+        coalesce: dialect._constructor.CONCAT_WS_COALESCE,
       }),
 
       // Conversion functions

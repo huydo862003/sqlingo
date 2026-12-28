@@ -7972,6 +7972,7 @@ export class DuckDB extends Dialect {
   static SAFE_DIVISION = true;
   static INDEX_OFFSET = 1;
   static CONCAT_COALESCE = true;
+  static CONCAT_WS_COALESCE = true;
   static SUPPORTS_ORDER_BY_ALL = true;
   static SUPPORTS_FIXED_SIZE_ARRAYS = true;
   static STRICT_JSON_PATH_SYNTAX = false;

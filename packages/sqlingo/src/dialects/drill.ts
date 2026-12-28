@@ -442,6 +442,7 @@ export class Drill extends Dialect {
   static SUPPORTS_SEMI_ANTI_JOIN = false;
   static TYPED_DIVISION = true;
   static CONCAT_COALESCE = true;
+  static CONCAT_WS_COALESCE = true;
 
   @cache
   static get TIME_MAPPING () {
