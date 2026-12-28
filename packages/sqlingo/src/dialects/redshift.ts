@@ -12,6 +12,7 @@ import {
   AliasExpr,
   AnyValueExpr,
   ApproxDistinctExpr,
+  ApproxQuantileExpr,
   ArrayConcatExpr,
   ConcatExpr,
   ConcatWsExpr,
@@ -43,7 +44,7 @@ import {
   PivotExpr,
   RegexpExtractExpr,
   RoundExpr, SelectExpr, Sha2DigestExpr, Sha2Expr, SortKeyPropertyExpr, StartsWithExpr, StringToArrayExpr, TableSampleExpr, TryCastExpr, TsOrDsAddExpr, TsOrDsDiffExpr, UnixToTimeExpr, var_,
-  Expression, SchemaExpr, TupleExpr, VarExpr,
+  Expression, OrderedExpr, OrderExpr, PercentileDiscExpr, SchemaExpr, TupleExpr, VarExpr, WithinGroupExpr,
 } from '../expressions';
 import {
   Generator,
@@ -305,13 +306,21 @@ class RedshiftParser extends Postgres.Parser {
     });
   }
 
-  parseApproximateCount (): ApproxDistinctExpr | undefined {
+  parseApproximateCount (): ApproxDistinctExpr | ApproxQuantileExpr | undefined {
     const index = this.index - 1;
     const func = this.parseFunction();
 
     if (func instanceof CountExpr && func.args.this instanceof DistinctExpr) {
       return this.expression(ApproxDistinctExpr, {
         this: seqGet(func.args.this.args.expressions || [], 0),
+      });
+    }
+    if (func instanceof WithinGroupExpr && func.args.this instanceof PercentileDiscExpr) {
+      const ordered = seqGet((func.args.expression as OrderExpr)?.args.expressions || [], 0) as OrderedExpr | undefined;
+
+      return this.expression(ApproxQuantileExpr, {
+        this: ordered?.args.this,
+        quantile: (func.args.this as PercentileDiscExpr).args.this,
       });
     }
     this.retreat(index);
@@ -780,6 +789,21 @@ class RedshiftGenerator extends Postgres.Generator {
       'with',
       'without',
     ]);
+  }
+
+  approxQuantileSql (expression: ApproxQuantileExpr): string {
+    return 'APPROXIMATE ' + this.sql(new WithinGroupExpr({
+      this: new PercentileDiscExpr({
+        this: expression.args.quantile as Expression,
+      }),
+      expression: new OrderExpr({
+        expressions: [
+          new OrderedExpr({
+            this: expression.args.this,
+          }),
+        ],
+      }),
+    }));
   }
 
   unnestSql (expression: UnnestExpr): string {

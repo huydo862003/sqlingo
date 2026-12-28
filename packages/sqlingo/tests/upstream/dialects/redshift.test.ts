@@ -423,6 +423,9 @@ class TestRedshift extends Validator {
     this.validateIdentity("'%' SIMILAR TO '^%' ESCAPE '^'");
     this.validateIdentity('CREATE TABLE datetable (start_date DATE, end_date DATE)');
     this.validateIdentity('SELECT APPROXIMATE AS y');
+    this.validateIdentity(
+      'SELECT APPROXIMATE PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY totalprice)',
+    );
     this.validateIdentity('CREATE TABLE t (c BIGINT IDENTITY(0, 1))');
     this.validateIdentity(
       'COPY test_staging_tbl FROM \'s3://your/bucket/prefix/here\' IAM_ROLE default FORMAT AS AVRO \'auto\'',
