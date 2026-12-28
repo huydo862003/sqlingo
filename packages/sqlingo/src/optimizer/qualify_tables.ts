@@ -1,6 +1,7 @@
 // https://github.com/tobymao/sqlglot/blob/main/sqlglot/optimizer/qualify_tables.py
 
 import {
+  ColumnDefExpr,
   Expression,
   FromExpr,
   FuncExpr,
@@ -140,7 +141,7 @@ export function qualifyTables<E extends Expression> (
       targetAlias?: string;
       scope?: Scope;
       normalize?: boolean;
-      columns?: (string | IdentifierExpr)[];
+      columns?: (string | IdentifierExpr | ColumnDefExpr)[];
     } = {},
   ): void => {
     const {
@@ -172,7 +173,7 @@ export function qualifyTables<E extends Expression> (
     alias.setArgKey('this', toIdentifier(newAliasName));
 
     if (columns) {
-      alias.setArgKey('columns', columns.map((c) => toIdentifier(c)));
+      alias.setArgKey('columns', columns.map((c) => typeof c === 'string' ? toIdentifier(c) : c.copy()));
     }
 
     expr.setArgKey('alias', alias);
@@ -246,7 +247,7 @@ export function qualifyTables<E extends Expression> (
 
         const tableThis = source.args.this;
         const tableAlias = source.args.alias;
-        let functionColumns: (string | IdentifierExpr)[] = [];
+        let functionColumns: (string | IdentifierExpr | ColumnDefExpr)[] = [];
 
         if (tableThis && tableThis instanceof FuncExpr) {
           const func = tableThis as FuncExpr;
