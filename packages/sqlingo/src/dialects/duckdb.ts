@@ -81,6 +81,7 @@ import type {
   ParseUrlExpr,
   ParseIpExpr,
   DecompressStringExpr,
+  DecompressBinaryExpr,
   SoundexExpr,
   ArrayUnionAggExpr,
   StuffExpr,
@@ -4588,6 +4589,12 @@ class DuckDBGenerator extends Generator {
 
   decompressStringSql (expression: DecompressStringExpr): string {
     this.unsupported('DECOMPRESS_STRING is not supported in DuckDB');
+
+    return this.functionFallbackSql(expression);
+  }
+
+  decompressBinarySql (expression: DecompressBinaryExpr): string {
+    this.unsupported('DECOMPRESS_BINARY is not supported in DuckDB');
 
     return this.functionFallbackSql(expression);
   }
