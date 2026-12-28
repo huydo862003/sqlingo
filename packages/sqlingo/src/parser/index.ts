@@ -10143,24 +10143,22 @@ export class Parser {
       this.retreat(index);
     }
 
-    let unit: Expression | undefined = intervalSpanUnitsOmitted
-      ? undefined
-      : (
-        this.parseFunction()
-        || (
-          !this.matchSet([
-            TokenType.ALIAS,
-            TokenType.DCOLON,
-          ], {
-            advance: false,
-          })
-          && this.parseVar({
-            anyToken: true,
-            upper: true,
-          })
-        )
-        || undefined
-      );
+    let unit: Expression | undefined;
+
+    if (intervalSpanUnitsOmitted) {
+      unit = undefined;
+    } else {
+      unit = this.parseFunction() || undefined;
+      if (!unit && (
+        this.curr?.tokenType === TokenType.VAR
+        || this._dialectConstructor.VALID_INTERVAL_UNITS.has(this.curr?.text.toUpperCase() ?? '')
+      )) {
+        unit = this.parseVar({
+          anyToken: true,
+          upper: true,
+        }) || undefined;
+      }
+    }
 
     // Most dialects support, e.g., the form INTERVAL '5' day, thus we try to parse
     // each INTERVAL expression into this canonical form so it's easy to transpile
