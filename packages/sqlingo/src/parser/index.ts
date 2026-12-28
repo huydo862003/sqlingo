@@ -8725,6 +8725,10 @@ export class Parser {
   }
 
   parsePivots (): PivotExpr[] | undefined {
+    if (this.curr?.tokenType !== TokenType.PIVOT && this.curr?.tokenType !== TokenType.UNPIVOT) {
+      return undefined;
+    }
+
     const pivots: PivotExpr[] = [];
     let pivot = this.parsePivot();
 
