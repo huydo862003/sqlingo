@@ -72,7 +72,12 @@ export enum ScopeType {
  * - Parent/child scope relationships
  * - Subquery and CTE scopes
  */
+let _scopeIdCounter = 0;
+
 export class Scope {
+  /** Unique integer identity, analogous to Python's id() */
+  declare readonly id: number;
+
   /** Root expression of this scope (SELECT or SET OPERATION) */
   expression: QueryExpr;
 
@@ -179,6 +184,12 @@ export class Scope {
       canBeCorrelated,
     } = options;
 
+    Object.defineProperty(this, 'id', {
+      value: ++_scopeIdCounter,
+      writable: false,
+      configurable: false,
+      enumerable: false,
+    });
     this.expression = expression;
     this.sources = sources || new Map();
     this.lateralSources = lateralSources || new Map();

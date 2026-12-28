@@ -8,6 +8,9 @@ export {
   canonicalize,
 } from './canonicalize';
 export {
+  canonicalizeInternalNames,
+} from './canonicalize_internal_names';
+export {
   eliminateCtes,
 } from './eliminate_ctes';
 export {

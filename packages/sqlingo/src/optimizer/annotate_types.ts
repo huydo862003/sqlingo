@@ -556,7 +556,8 @@ export class TypeAnnotator {
     for (const pivot of scope.pivots) {
       if (pivot instanceof PivotExpr && pivot.unpivot) {
         const colTypes = this.getUnpivotColumnTypes(pivot, selects);
-        if (Object.keys(colTypes).length > 0) {
+
+        if (0 < Object.keys(colTypes).length) {
           selects.set(pivot.alias, colTypes);
         }
       }
@@ -665,9 +666,11 @@ export class TypeAnnotator {
       const first = seqGet(field.args.expressions as Expression[] || [], 0);
 
       let inSrc: Expression | undefined;
+
       if (first instanceof PivotAliasExpr) {
         const aliasNode = first.getArgKey('alias') as Expression | undefined;
-        if (aliasNode) newTypes[fieldCol.name] = aliasNode.type;
+
+        if (aliasNode) newTypes[fieldCol.name] = aliasNode.type as DataTypeExpr | DataTypeExprKind | undefined;
         inSrc = first.args.this as Expression | undefined;
       } else {
         newTypes[fieldCol.name] = DataTypeExprKind.VARCHAR;
@@ -682,20 +685,24 @@ export class TypeAnnotator {
         const valCol = valCols[i] as Expression;
         const inCol = inCols[i] as Expression;
         const inColType = inCol?.type;
+
         newTypes[valCol.outputName] = (
           inColType === DataTypeExprKind.UNKNOWN || inColType === undefined
             ? srcTypes[inCol?.outputName ?? '']
             : inColType
-        );
+        ) as DataTypeExpr | DataTypeExprKind | undefined;
       }
     }
 
     const preColumns = pivot.outputColumns(Object.keys(srcTypes));
     const result: Record<string, DataTypeExpr | DataTypeExprKind | ColumnDefExpr | undefined> = {};
+
     for (const name of preColumns) {
       const type_ = newTypes[name] ?? srcTypes[name];
+
       if (type_ !== undefined) result[name] = type_;
     }
+
     return result;
   }
 
@@ -754,10 +761,12 @@ export class TypeAnnotator {
 
         if (source instanceof TableExpr) {
           let tableColType = this.schema.getColumnType?.(source, expr);
-          if (tableColType === undefined || (tableColType instanceof DataTypeExpr && tableColType.isType(DataTypeExprKind.UNKNOWN)) || tableColType === DataTypeExprKind.UNKNOWN) {
+
+          if (tableColType === undefined || tableColType.isType(DataTypeExprKind.UNKNOWN)) {
             if (source.args.pivots?.length) {
               const pivotType = this.getScopeSelects(sourceScope || scope).get(expr.table)?.[expr.name];
-              if (pivotType) tableColType = pivotType;
+
+              if (pivotType instanceof DataTypeExpr) tableColType = pivotType;
             }
           }
           this.setType(expr, tableColType);
@@ -779,6 +788,7 @@ export class TypeAnnotator {
           && 0 < scope.pivots.length
         ) {
           const pivotType = this.getScopeSelects(scope).get(expr.table)?.[expr.name];
+
           if (pivotType) {
             this.setType(expr, pivotType);
           } else {

@@ -307,7 +307,7 @@ export class Resolver {
             }
           }
 
-          columns.push(...this.structFieldNames(sourceExpr.type));
+          columns.push(...this.structFieldNames(sourceExpr.type as Expression | undefined));
         } else if (sourceExpr instanceof LateralExpr && sourceExpr.args.this instanceof ExplodeExpr) {
           const explodeCol = sourceExpr.args.this.args.this;
 
