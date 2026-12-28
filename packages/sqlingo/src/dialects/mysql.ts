@@ -124,6 +124,8 @@ import {
   DateStrToDateExpr,
   ParenExpr,
   func,
+  IdentifierExpr,
+  SAFE_IDENTIFIER_RE,
 } from '../expressions';
 import {
   type ExpressionMetadata,
@@ -1391,6 +1393,24 @@ class MySQLParser extends Parser {
       collate: collate,
       kind: 'NAMES',
     });
+  }
+
+  override parseCharsetName (): Expression | undefined {
+    const identifier = this.parseIdentifier() as IdentifierExpr | undefined;
+
+    if (identifier) {
+      const name = identifier.name;
+
+      return SAFE_IDENTIFIER_RE.test(name)
+        ? this.expression(VarExpr, {
+          this: name,
+        })
+        : identifier;
+    }
+
+    return this.parseVar({
+      tokens: new Set([TokenType.BINARY]),
+    }) || undefined;
   }
 
   /**

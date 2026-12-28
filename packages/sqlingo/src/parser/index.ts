@@ -13624,9 +13624,7 @@ export class Parser {
       to = this.expression(
         CharacterSetExpr,
         {
-          this: this.parseVar({
-            tokens: new Set([TokenType.BINARY]),
-          }),
+          this: this.parseCharsetName(),
         },
       );
     } else if (this.match(TokenType.COMMA)) {
@@ -13761,12 +13759,21 @@ export class Parser {
     return this.validateExpression(gapFill, args);
   }
 
+  parseCharsetName (): Expression | undefined {
+    return this.parseVar({
+      tokens: new Set([
+        TokenType.BINARY,
+        TokenType.IDENTIFIER,
+      ]),
+    }) || undefined;
+  }
+
   parseChar (): ChrExpr {
     return this.expression(
       ChrExpr,
       {
         expressions: this.parseCsv(() => this.parseAssignment()),
-        charset: (this.match(TokenType.USING) || undefined) && this.parseVar(),
+        charset: (this.match(TokenType.USING) || undefined) && this.parseCharsetName(),
       },
     );
   }
