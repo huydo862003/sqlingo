@@ -330,7 +330,10 @@ export class Scope {
         this._tables.push(node as TableExpr);
       } else if (node instanceof JoinHintExpr) {
         this._joinHints.push(node as JoinHintExpr);
-      } else if (node instanceof UdtfExpr) {
+      } else if (
+        node.constructor === LateralExpr
+        || (node instanceof UdtfExpr && (node.parent instanceof FromExpr || node.parent instanceof JoinExpr))
+      ) {
         this._udtfs.push(node as UdtfExpr);
       } else if (node instanceof CteExpr) {
         this._ctes.push(node as CteExpr);
