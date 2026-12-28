@@ -7119,6 +7119,50 @@ export class PivotExpr extends Expression {
   get fields (): Expression[] {
     return this.args.fields || [];
   }
+
+  outputColumns (prePivotColumns: Iterable<string>): string[] {
+    let excluded: Set<string>;
+    let outputs: string[];
+
+    if (this.unpivot) {
+      excluded = new Set<string>();
+      const nameColumns: IdentifierExpr[] = [];
+      for (const field of this.fields) {
+        if (!(field instanceof InExpr)) continue;
+        if (field.args.this instanceof IdentifierExpr) {
+          nameColumns.push(field.args.this as IdentifierExpr);
+        }
+        for (const e of (field.args.expressions as Expression[] || [])) {
+          for (const c of (e as Expression).findAll(ColumnExpr)) {
+            excluded.add(c.outputName);
+          }
+        }
+      }
+      const valueColumns: IdentifierExpr[] = [];
+      for (const e of (this.args.expressions as Expression[] || [])) {
+        const exprs = e instanceof TupleExpr ? (e.args.expressions || []) : [e];
+        for (const ident of exprs) {
+          if (ident instanceof IdentifierExpr) {
+            valueColumns.push(ident);
+          }
+        }
+      }
+      outputs = [...nameColumns, ...valueColumns].map((i) => i.name);
+    } else {
+      excluded = new Set([...this.findAll(ColumnExpr)].map((c) => c.outputName));
+      const pivotColumns = this.getArgKey('columns') as Expression[] | undefined;
+      outputs = (pivotColumns || []).map((c) => c.outputName);
+      if (!outputs.length) {
+        outputs = (this.args.expressions as Expression[] || []).map((c) => c.aliasOrName);
+      }
+    }
+
+    if (!excluded.size || !outputs.length) {
+      return [];
+    }
+
+    return [...prePivotColumns].filter((c) => !excluded.has(c)).concat(outputs);
+  }
 }
 
 export type UnpivotColumnsExprArgs = Merge<[

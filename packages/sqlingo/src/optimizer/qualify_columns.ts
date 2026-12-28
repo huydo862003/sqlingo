@@ -6,7 +6,6 @@ import type {
 } from '../expressions';
 import {
   IdentifierExpr,
-  TupleExpr,
   AggFuncExpr,
   ColumnDefExpr,
   DataTypeExpr,
@@ -24,7 +23,6 @@ import {
   ExplodeExpr,
   GroupExpr,
   HavingExpr,
-  InExpr,
   JoinExpr,
   LiteralExpr,
   paren as parenExpr,
@@ -323,61 +321,6 @@ function separatePseudocolumns (scope: Scope, pseudocolumns: Set<string>): void 
   if (hasPseudocolumns) {
     scope.clearCache();
   }
-}
-
-function pivotOutputColumns (pivot: PivotExpr, prePivotColumns: string[]): string[] {
-  let excluded: Set<string>;
-  let outputs: string[];
-
-  if (pivot.unpivot) {
-    excluded = new Set(
-      (pivot.args.fields || []).flatMap((field) => {
-        if (!(field instanceof InExpr)) return [];
-        return (field.args.expressions as Expression[]).flatMap((e) =>
-          [...(e as Expression).findAll(ColumnExpr)].map((c) => c.outputName),
-        );
-      }),
-    );
-    outputs = unpivotColumns(pivot).map((c) => c.outputName);
-  } else {
-    excluded = new Set([...pivot.findAll(ColumnExpr)].map((c) => c.outputName));
-    const pivotColumns = pivot.getArgKey('columns') as Expression[] | undefined;
-
-    outputs = (pivotColumns || []).map((c) => (c as Expression).outputName);
-    if (!outputs.length) {
-      outputs = (pivot.args.expressions as Expression[]).map((c) => c.aliasOrName);
-    }
-  }
-
-  if (!excluded.size || !outputs.length) {
-    return [];
-  }
-
-  return prePivotColumns.filter((c) => !excluded.has(c)).concat(outputs);
-}
-
-function unpivotColumns (unpivot: PivotExpr): IdentifierExpr[] {
-  const fields = unpivot.args.fields || [];
-  const nameColumns = fields
-    .filter((field): field is InExpr => field instanceof InExpr && field.args.this instanceof IdentifierExpr)
-    .map((field) => field.args.this as IdentifierExpr);
-
-  const valueColumns: IdentifierExpr[] = [];
-
-  for (const e of unpivot.args.expressions as Expression[]) {
-    const exprs = e instanceof TupleExpr ? (e.args.expressions || []) : [e];
-
-    for (const ident of exprs) {
-      if (ident instanceof IdentifierExpr) {
-        valueColumns.push(ident);
-      }
-    }
-  }
-
-  return [
-    ...nameColumns,
-    ...valueColumns,
-  ];
 }
 
 function popTableColumnAliases (derivedTables: Iterable<Expression>): void {
@@ -811,7 +754,7 @@ function qualifyColumnsInScope (
 
       // For pivoted sources, source_columns are pre-pivot; validate against the post-pivot set.
       if (columnSource instanceof TableExpr && columnSource.args.pivots?.length) {
-        const pivotColumns = pivotOutputColumns(columnSource.args.pivots[0] as PivotExpr, sourceColumns);
+        const pivotColumns = (columnSource.args.pivots[0] as PivotExpr).outputColumns(sourceColumns);
 
         if (pivotColumns.length) {
           sourceColumns = pivotColumns;
@@ -1192,7 +1135,7 @@ function expandStars_ (
       if (pivot instanceof PivotExpr) {
         const pivotColumns = pivot.aliasColumnNames.length
           ? pivot.aliasColumnNames
-          : pivotOutputColumns(pivot, columns);
+          : pivot.outputColumns(columns);
 
         if (0 < pivotColumns.length) {
           for (const name of pivotColumns) {
