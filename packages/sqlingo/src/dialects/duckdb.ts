@@ -111,6 +111,7 @@ import {
   Base64DecodeStringExpr,
   BitwiseAndExpr,
   ArrayDistinctExpr,
+  UuidExpr,
   ArrayExceptExpr,
   ArrayIntersectExpr,
   ArrayMaxExpr,
@@ -4416,6 +4417,22 @@ class DuckDBGenerator extends Generator {
 `);
   }
 
+  @cache
+  static get UUID_V5_TEMPLATE () {
+    return maybeParse(`
+(SELECT
+    LOWER(
+        SUBSTR(h, 1, 8) || '-' ||
+        SUBSTR(h, 9, 4) || '-' ||
+        '5' || SUBSTR(h, 14, 3) || '-' ||
+        FORMAT('{:02x}', CAST('0x' || SUBSTR(h, 17, 2) AS INT) & 63 | 128) || SUBSTR(h, 19, 2) || '-' ||
+        SUBSTR(h, 21, 12)
+    )
+FROM (
+    SELECT SUBSTR(SHA1(UNHEX(REPLACE(:namespace, '-', '')) || ENCODE(:name, 'utf8')), 1, 32) AS h
+))`);
+  }
+
   /** Transform Snowflake's TIME_SLICE to DuckDB's time_bucket */
   timeSliceSql (expression: TimeSliceExpr): string {
     const dateExpr = expression.args.this;
@@ -4586,6 +4603,23 @@ class DuckDBGenerator extends Generator {
     this.unsupported('PARSE_IP is not supported in DuckDB');
 
     return this.functionFallbackSql(expression);
+  }
+
+  uuidSql (expression: UuidExpr): string {
+    const namespace = expression.args.this;
+    const name = expression.args.name;
+
+    // UUID v5 (namespace + name) - emulate using SHA1
+    if (namespace && name) {
+      const result = replacePlaceholders((this._constructor as typeof DuckDBGenerator).UUID_V5_TEMPLATE.copy(), [], {
+        namespace,
+        name,
+      });
+
+      return this.sql(result);
+    }
+
+    return super.uuidSql(expression);
   }
 
   decompressStringSql (expression: DecompressStringExpr): string {
@@ -7992,6 +8026,7 @@ export class DuckDB extends Dialect {
   static SUPPORTS_FIXED_SIZE_ARRAYS = true;
   static STRICT_JSON_PATH_SYNTAX = false;
   static NUMBERS_CAN_BE_UNDERSCORE_SEPARATED = true;
+  static UUID_IS_STRING_TYPE = false;
 
   @cache
   static get NORMALIZATION_STRATEGY () {

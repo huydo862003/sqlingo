@@ -1369,6 +1369,13 @@ export class Parser {
       }) => new UuidExpr({
         isString: dialect._constructor.UUID_IS_STRING_TYPE || undefined,
       }),
+      UUID_STRING: (args, {
+        dialect,
+      }) => new UuidExpr({
+        this: seqGet(args as Expression[], 0),
+        name: seqGet(args as Expression[], 1),
+        isString: dialect._constructor.UUID_IS_STRING_TYPE || undefined,
+      }),
 
       // Map operations
       VAR_MAP: (args, _options) => buildVarMap(args),

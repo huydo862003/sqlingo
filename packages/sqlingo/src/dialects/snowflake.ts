@@ -1875,6 +1875,11 @@ class SnowflakeParser extends Parser {
           this: args[0] as Expression,
           emptyIsZero: true,
         }),
+        UUID_STRING: (args: unknown[]) => new UuidExpr({
+          this: args[0] as Expression,
+          name: args[1] as Expression,
+          isString: true,
+        }),
         WEEKISO: (args: unknown[]) => WeekOfYearExpr.fromArgList(args),
         WEEKOFYEAR: (args: unknown[]) => WeekExpr.fromArgList(args),
       };
@@ -4493,6 +4498,7 @@ export class Snowflake extends Dialect {
   static TRY_CAST_REQUIRES_STRING = true;
   static SUPPORTS_ALIAS_REFS_IN_JOIN_CONDITIONS = true;
   static LEAST_GREATEST_IGNORES_NULLS = false;
+  static UUID_IS_STRING_TYPE = true;
 
   static INITCAP_DEFAULT_DELIMITER_CHARS = ' \t\n\r\f\v!?@"^#$&~_,.:;+\\-*%/|\\[\\](){}<>';
 
