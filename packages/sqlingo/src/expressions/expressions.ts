@@ -24640,6 +24640,7 @@ export type JsonArrayExprArgs = Merge<[
 
 export class JsonArrayExpr extends FuncExpr {
   static key = ExpressionKey.JSON_ARRAY;
+  static isVarLenArgs = true;
 
   static availableArgs = new Set([
     'expressions',
