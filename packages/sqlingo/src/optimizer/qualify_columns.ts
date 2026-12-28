@@ -29,6 +29,7 @@ import {
   LiteralExpr,
   paren as parenExpr,
   PivotExpr,
+  TableExpr,
   PropertyEqExpr,
   PseudocolumnExpr,
   QueryTransformExpr,
@@ -322,6 +323,37 @@ function separatePseudocolumns (scope: Scope, pseudocolumns: Set<string>): void 
   if (hasPseudocolumns) {
     scope.clearCache();
   }
+}
+
+function pivotOutputColumns (pivot: PivotExpr, prePivotColumns: string[]): string[] {
+  let excluded: Set<string>;
+  let outputs: string[];
+
+  if (pivot.unpivot) {
+    excluded = new Set(
+      (pivot.args.fields || []).flatMap((field) => {
+        if (!(field instanceof InExpr)) return [];
+        return (field.args.expressions as Expression[]).flatMap((e) =>
+          [...(e as Expression).findAll(ColumnExpr)].map((c) => c.outputName),
+        );
+      }),
+    );
+    outputs = unpivotColumns(pivot).map((c) => c.outputName);
+  } else {
+    excluded = new Set([...pivot.findAll(ColumnExpr)].map((c) => c.outputName));
+    const pivotColumns = pivot.getArgKey('columns') as Expression[] | undefined;
+
+    outputs = (pivotColumns || []).map((c) => (c as Expression).outputName);
+    if (!outputs.length) {
+      outputs = (pivot.args.expressions as Expression[]).map((c) => c.aliasOrName);
+    }
+  }
+
+  if (!excluded.size || !outputs.length) {
+    return [];
+  }
+
+  return prePivotColumns.filter((c) => !excluded.has(c)).concat(outputs);
 }
 
 function unpivotColumns (unpivot: PivotExpr): IdentifierExpr[] {
@@ -774,7 +806,17 @@ function qualifyColumnsInScope (
     const columnName = column.name;
 
     if (columnTable && scope.sources.has(columnTable)) {
-      const sourceColumns = resolver.getSourceColumns(columnTable);
+      const columnSource = scope.sources.get(columnTable);
+      let sourceColumns = resolver.getSourceColumns(columnTable);
+
+      // For pivoted sources, source_columns are pre-pivot; validate against the post-pivot set.
+      if (columnSource instanceof TableExpr && columnSource.args.pivots?.length) {
+        const pivotColumns = pivotOutputColumns(columnSource.args.pivots[0] as PivotExpr, sourceColumns);
+
+        if (pivotColumns.length) {
+          sourceColumns = pivotColumns;
+        }
+      }
 
       if (
         !allowPartialQualification
@@ -1076,37 +1118,7 @@ function expandStars_ (
   const coalesedColumns = new Set<string>();
   const dialectClass = resolver.dialect._constructor;
 
-  let pivotOutputColumns: string[] | undefined = undefined;
-  const pivotExcludeColumns = new Set<string>();
-
   const pivot = seqGet(scope.pivots, 0);
-
-  if (pivot instanceof PivotExpr && !pivot.aliasColumnNames.length) {
-    if (pivot.unpivot) {
-      pivotOutputColumns = unpivotColumns(pivot).map((c) => c.outputName);
-
-      for (const field of pivot.args.fields || []) {
-        if (field instanceof InExpr) {
-          for (const e of field.args.expressions as Expression[]) {
-            for (const c of (e as Expression).findAll(ColumnExpr)) {
-              pivotExcludeColumns.add(c.outputName);
-            }
-          }
-        }
-      }
-    } else {
-      for (const c of pivot.findAll(ColumnExpr)) {
-        pivotExcludeColumns.add(c.outputName);
-      }
-
-      const pivotColumns = pivot.getArgKey('columns') as Expression[] | undefined;
-
-      pivotOutputColumns = (pivotColumns || []).map((c) => (c as Expression).outputName);
-      if (!pivotOutputColumns.length) {
-        pivotOutputColumns = (pivot.args.expressions as Expression[]).map((c) => c.aliasOrName);
-      }
-    }
-  }
 
   if (dialectClass.SUPPORTS_STRUCT_STAR_EXPANSION && scope.stars.some((col) => col instanceof DotExpr)) {
     annotator.annotateScope(scope);
@@ -1178,14 +1190,9 @@ function expandStars_ (
       const replacedColumns = replaceColumnsMap.get(table) || {};
 
       if (pivot instanceof PivotExpr) {
-        let pivotColumns: string[] | undefined;
-
-        if (pivotOutputColumns && 0 < pivotExcludeColumns.size) {
-          pivotColumns = columns.filter((c) => !pivotExcludeColumns.has(c));
-          pivotColumns.push(...pivotOutputColumns);
-        } else {
-          pivotColumns = pivot.aliasColumnNames;
-        }
+        const pivotColumns = pivot.aliasColumnNames.length
+          ? pivot.aliasColumnNames
+          : pivotOutputColumns(pivot, columns);
 
         if (0 < pivotColumns.length) {
           for (const name of pivotColumns) {
