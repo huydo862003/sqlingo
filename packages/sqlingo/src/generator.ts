@@ -3979,7 +3979,7 @@ export class Generator {
       || this._constructor.RESERVED_KEYWORDS.has(lower)
       || (!this.dialect._constructor.IDENTIFIERS_CAN_START_WITH_DIGIT && /^\d/.test(text))
     ) {
-      text = `${this.identifierStart}${text}${this.identifierEnd}`;
+      text = `${this.identifierStart}${this.replaceLineBreaks(text)}${this.identifierEnd}`;
     }
 
     return text;

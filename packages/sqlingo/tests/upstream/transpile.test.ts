@@ -259,6 +259,10 @@ class TestTranspile {
       identity: true,
       pretty: true,
     })[0]).toBe('SELECT\n  \'1\n2\'');
+    expect(transpile('SELECT "1\n2"', { pretty: true })[0]).toBe('SELECT\n  "1\n2"');
+    expect(transpile('SELECT "Product\n(Foo, Bar)" AS x FROM t', { pretty: true })[0]).toBe(
+      'SELECT\n  "Product\n(Foo, Bar)" AS x\nFROM t',
+    );
   }
 
   testSqlSecurity () {
