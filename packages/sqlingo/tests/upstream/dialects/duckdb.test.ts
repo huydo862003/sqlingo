@@ -460,6 +460,14 @@ class TestDuckDB extends Validator {
     this.validateIdentity('FROM  x SELECT x UNION SELECT 1', 'SELECT x FROM x UNION SELECT 1');
     this.validateIdentity('FROM (FROM tbl)', 'SELECT * FROM (SELECT * FROM tbl)');
     this.validateIdentity('FROM tbl', 'SELECT * FROM tbl');
+    this.validateIdentity(
+      'FROM (FROM tbl_1) AS t1 POSITIONAL JOIN (FROM tbl_2) AS t2 SELECT t1.x AS x1, t2.x AS x2',
+      'SELECT t1.x AS x1, t2.x AS x2 FROM (SELECT * FROM tbl_1) AS t1 POSITIONAL JOIN (SELECT * FROM tbl_2) AS t2',
+    );
+    this.validateIdentity(
+      'FROM (FROM a) AS t1 JOIN (FROM b) AS t2 ON t1.x = t2.x JOIN (FROM c) AS t3 ON t2.y = t3.y SELECT t1.x, t2.x, t3.y',
+      'SELECT t1.x, t2.x, t3.y FROM (SELECT * FROM a) AS t1 JOIN (SELECT * FROM b) AS t2 ON t1.x = t2.x JOIN (SELECT * FROM c) AS t3 ON t2.y = t3.y',
+    );
     this.validateIdentity("x -> '$.family'");
     this.validateIdentity('CREATE TABLE color (name ENUM(\'RED\', \'GREEN\', \'BLUE\'))');
     this.validateIdentity('SELECT * FROM foo WHERE bar > $baz AND bla = $bob');

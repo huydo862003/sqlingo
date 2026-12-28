@@ -8296,6 +8296,11 @@ export class Parser {
       if (!(subquery as SelectExpr).args.pivots) {
         subquery.setArgKey('pivots', this.parsePivots());
       }
+      if (joins) {
+        for (const join of this.parseJoins()) {
+          subquery.append('joins', join);
+        }
+      }
 
       return subquery;
     }
