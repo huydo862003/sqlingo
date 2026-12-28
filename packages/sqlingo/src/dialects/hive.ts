@@ -8,7 +8,6 @@ import type {
   ExistsExpr,
   RowFormatSerdePropertyExpr,
   SchemaExpr,
-  StructExpr,
   TruncExpr,
   VersionExpr,
   IdentifierExpr,
@@ -121,6 +120,7 @@ import {
   StrToDateExpr,
   StrToTimeExpr,
   StrToUnixExpr,
+  StructExpr,
   StructExtractExpr,
   SubqueryExpr,
   TableExpr,
@@ -668,6 +668,25 @@ class HiveParser extends Parser {
           values: new ArrayExpr({
             expressions: values,
           }),
+        });
+      },
+      // Map named_struct('k', v, ...) to StructExpr so _annotateStruct sees it
+      NAMED_STRUCT: (args: Expression[]) => {
+        const expressions: Expression[] = [];
+
+        for (let i = 0; i < args.length - 1; i += 2) {
+          const key = args[i];
+          const value = args[i + 1];
+          const name = key.name;
+
+          expressions.push(new PropertyEqExpr({
+            this: toIdentifier(name),
+            expression: value as Expression,
+          }));
+        }
+
+        return new StructExpr({
+          expressions,
         });
       },
       MONTH: (args: Expression[]) => new MonthExpr({
