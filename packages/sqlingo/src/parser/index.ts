@@ -585,6 +585,17 @@ export type OptionsType = Record<string, (string[] | string)[]>;
 // Used to detect alphabetical characters and +/- in timestamp literals
 export const TIME_ZONE_RE: RegExp = /:.*?[a-zA-Z+\-]/;
 
+function unpivotTarget (expr: Expression): Expression {
+  // UNPIVOT's pre-FOR values and FOR field are new output names, not column references.
+  if (expr instanceof ColumnExpr && !expr.args.table) {
+    return expr.args.this as Expression;
+  }
+  if (expr instanceof TupleExpr) {
+    expr.setArgKey('expressions', (expr.args.expressions || []).map((e) => unpivotTarget(e as Expression)));
+  }
+  return expr;
+}
+
 export function buildVarMap (args: Expression[]): StarMapExpr | VarMapExpr {
   if (args.length === 1 && args[0].isStar) {
     return new StarMapExpr({
@@ -8934,6 +8945,16 @@ export class Parser {
         group,
       },
     );
+
+    if (unpivot) {
+      pivot.setArgKey('expressions', (pivot.args.expressions || []).map((e) => unpivotTarget(e as Expression)));
+
+      for (const pivotField of (pivot.args.fields || []) as InExpr[]) {
+        if (pivotField instanceof InExpr) {
+          pivotField.setArgKey('this', unpivotTarget(pivotField.args.this as Expression));
+        }
+      }
+    }
 
     if (!this.matchSet(new Set([
       TokenType.PIVOT,

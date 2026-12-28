@@ -6,6 +6,7 @@ import type {
 } from '../expressions';
 import {
   IdentifierExpr,
+  TupleExpr,
   AggFuncExpr,
   ColumnDefExpr,
   DataTypeExpr,
@@ -253,12 +254,6 @@ export function validateQualifyColumns<E extends Expression> (
       throw new OptimizeError(errorMsg);
     }
 
-    if (0 < unqualifiedColumns.length && 0 < scope.pivots.length && scope.pivots[0].unpivot) {
-      const unpivotColumnSet = new Set(unpivotColumns(scope.pivots[0]));
-
-      unqualifiedColumns = unqualifiedColumns.filter((c) => !unpivotColumnSet.has(c));
-    }
-
     allUnqualifiedColumns.push(...unqualifiedColumns);
   }
 
@@ -329,17 +324,21 @@ function separatePseudocolumns (scope: Scope, pseudocolumns: Set<string>): void 
   }
 }
 
-function unpivotColumns (unpivot: PivotExpr): ColumnExpr[] {
+function unpivotColumns (unpivot: PivotExpr): IdentifierExpr[] {
   const fields = unpivot.args.fields || [];
   const nameColumns = fields
-    .filter((field): field is InExpr => field instanceof InExpr && field.args.this instanceof ColumnExpr)
-    .map((field) => field.args.this as ColumnExpr);
+    .filter((field): field is InExpr => field instanceof InExpr && field.args.this instanceof IdentifierExpr)
+    .map((field) => field.args.this as IdentifierExpr);
 
-  const valueColumns: ColumnExpr[] = [];
+  const valueColumns: IdentifierExpr[] = [];
 
   for (const e of unpivot.args.expressions as Expression[]) {
-    for (const col of e.findAll(ColumnExpr)) {
-      valueColumns.push(col);
+    const exprs = e instanceof TupleExpr ? (e.args.expressions || []) : [e];
+
+    for (const ident of exprs) {
+      if (ident instanceof IdentifierExpr) {
+        valueColumns.push(ident);
+      }
     }
   }
 

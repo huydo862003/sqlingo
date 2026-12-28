@@ -259,10 +259,22 @@ export class Resolver {
       return this.getSourceColumnsCache.get(name, onlyVisible) ?? [];
     }
 
-    const source = this.scope.sources.get(name);
+    let source = this.scope.sources.get(name);
 
     if (!source) {
       throw new OptimizeError(`Unknown table: ${name}`);
+    }
+
+    // A pivoted CTE reference is stored as an exp.Table in the scope sources (see
+    // _traverse_tables in scope.py), but the underlying CTE Scope still holds the
+    // column information we need to resolve pre-pivot columns.
+    if (
+      source instanceof TableExpr
+      && !source.args.db
+      && source.args.pivots
+      && this.scope.cteSources.has(source.name)
+    ) {
+      source = this.scope.cteSources.get(source.name) as Scope;
     }
 
     let columns: string[] = [];
