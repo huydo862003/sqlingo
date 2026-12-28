@@ -144,6 +144,8 @@ import {
   DayOfWeekIsoExpr,
   DaynameExpr,
   LevenshteinExpr,
+  ListExpr,
+  ArrayCompactExpr,
   ExplodeExpr,
   GetExtractExpr,
   CurrentTimestampExpr,
@@ -3275,6 +3277,10 @@ class SnowflakeGenerator extends Generator {
         },
       ],
       [
+        ListExpr,
+        renameFunc('ARRAY_AGG'),
+      ],
+      [
         LocationPropertyExpr,
         function (this: Generator, e: LocationPropertyExpr) {
           return `LOCATION=${this.sql(e, 'this')}`;
@@ -4296,6 +4302,14 @@ class SnowflakeGenerator extends Generator {
     }
 
     return exprSql;
+  }
+
+  arrayDistinctSql (expression: ArrayDistinctExpr): string {
+    if (expression.args.checkNull) {
+      return this.func('ARRAY_DISTINCT', [expression.args.this]);
+    }
+
+    return this.func('ARRAY_DISTINCT', [new ArrayCompactExpr({ this: expression.args.this })]);
   }
 
   arrayToStringSql (expression: ArrayToStringExpr): string {
