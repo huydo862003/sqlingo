@@ -498,15 +498,21 @@ export class TypeAnnotator {
 
         const aliasColumnNames = expression.aliasColumnNames;
 
-        // Handle Unnest with STRUCT result type
-        if (
-          expression instanceof UnnestExpr
-          && expression.type instanceof Expression
-          && expression.type.isType(DataTypeExprKind.STRUCT)
-        ) {
+        // Handle Unnest or Lateral(Explode) with STRUCT result type
+        let expType: DataTypeExpr | DataTypeExprKind | undefined;
+
+        if (expression instanceof UnnestExpr) {
+          expType = isInstanceOf(expression.type, DataTypeExpr) ? expression.type : undefined;
+        } else if (expression instanceof LateralExpr && expression.args.this instanceof ExplodeExpr) {
+          expType = isInstanceOf(expression.args.this.type, DataTypeExpr) ? expression.args.this.type as DataTypeExpr : undefined;
+        }
+
+        const structType = expType instanceof DataTypeExpr && expType.isType(DataTypeExprKind.STRUCT) ? expType : undefined;
+
+        if (structType) {
           const colRecord: Record<string, DataTypeExpr | DataTypeExprKind | ColumnDefExpr | undefined> = {};
 
-          for (const colDef of (expression.type.args.expressions || []) as Expression[]) {
+          for (const colDef of (structType.args.expressions || []) as Expression[]) {
             const fieldName = colDef.name;
             const fieldType = (colDef as ColumnDefExpr).args.kind as DataTypeExpr | DataTypeExprKind | undefined;
 
