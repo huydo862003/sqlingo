@@ -194,7 +194,7 @@
 		"test": "vitest",
 		"test:ui": "vitest --ui",
 		"test:coverage": "vitest --coverage",
-		"build": "tsup",
+		"build": "tsup && tsc --emitDeclarationOnly --project tsconfig.build.json",
 		"dev": "tsup --watch",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
@@ -263,8 +263,8 @@
 	"devDependencies": {
 		"@types/luxon": "^3.7.6",
 		"@types/node": "^26.6.3",
-		"tsup": "^8.5.1",
-		"typescript": "^5.9.3",
+		"tsup": "^9.0.0",
+		"typescript": "^7.1.2",
 		"vite": "^8.4.6",
 		"vitest": "5.1.2"
 	},

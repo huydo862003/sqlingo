@@ -2,49 +2,6 @@
   "directory-index": {
     "source": "typerighter/src/client/theme-default/components/custom/TdDirectoryIndex.vue"
   },
-  "grid": {
-    "source": "typerighter/src/client/theme-default/components/custom/TdGrid.vue",
-    "props": {
-      "columns": {
-        "schema": {
-          "type": "number"
-        },
-        "description": "Number of equal columns"
-      },
-      "gap": {
-        "schema": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "description": "Gap between cells in rem (default 1)"
-      }
-    }
-  },
-  "grid-cell": {
-    "source": "typerighter/src/client/theme-default/components/custom/TdGridCell.vue",
-    "props": {
-      "colSpan": {
-        "schema": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "description": "Number of grid columns this cell spans"
-      },
-      "rowSpan": {
-        "schema": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "description": "Number of grid rows this cell spans"
-      }
-    }
-  },
   "toc": {
     "source": "typerighter/src/client/theme-default/components/custom/TdToc.vue",
     "props": {
@@ -93,12 +50,12 @@
             "null"
           ]
         },
-        "description": "Folder to scan for flashcards. Same format as fref() paths"
+        "description": "Folder to scan for flashcards\nSame format as fref() paths"
       }
     }
   },
-  "study": {
-    "source": "typerighter/src/client/theme-default/components/custom/deck-set/TdStudy.vue",
+  "flashcard-study": {
+    "source": "typerighter/src/client/theme-default/components/custom/deck-set/TdFlashcardStudy.vue",
     "props": {
       "deckName": {
         "schema": {
@@ -195,6 +152,15 @@
           ]
         },
         "description": "Informative (rows with excerpt/tags/time) or dense (multi-column links)"
+      },
+      "showReview": {
+        "schema": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": "Show the \"Review all\" button to open the glossary study overlay"
       }
     }
   },
@@ -215,6 +181,52 @@
           ]
         },
         "description": "Whether to show tags"
+      }
+    }
+  },
+  "glossary-study": {
+    "source": "typerighter/src/client/theme-default/components/custom/glossary/TdGlossaryStudy.vue"
+  },
+  "grid": {
+    "source": "typerighter/src/client/theme-default/components/custom/grid/TdGrid.vue",
+    "props": {
+      "columns": {
+        "schema": {
+          "type": "number"
+        },
+        "description": "Number of equal columns"
+      },
+      "gap": {
+        "schema": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "description": "Gap between cells in rem (default 1)"
+      }
+    }
+  },
+  "grid-cell": {
+    "source": "typerighter/src/client/theme-default/components/custom/grid/TdGridCell.vue",
+    "props": {
+      "columnSpan": {
+        "schema": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "description": "Number of grid columns this cell spans"
+      },
+      "rowSpan": {
+        "schema": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "description": "Number of grid rows this cell spans"
       }
     }
   },

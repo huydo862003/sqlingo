@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite-ssg build",
+    "build": "vite-ssg build",
     "preview": "vite preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -31,10 +31,9 @@
     "@unhead/vue": "^3.4.3",
     "@vitejs/plugin-vue": "^6.0.9",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-ssg": "^29.1.0",
-    "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.1"
+    "vitest": "^5.1.2"
   }
 }

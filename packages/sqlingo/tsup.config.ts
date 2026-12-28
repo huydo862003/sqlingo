@@ -17,7 +17,7 @@ export default defineConfig({
     'esm',
     'cjs',
   ],
-  dts: true,
+  dts: false,
   sourcemap: true,
   minify: true,
   // FuncExpr.sqlNames() derives SQL names from class names at runtime

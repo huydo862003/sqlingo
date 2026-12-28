@@ -8,7 +8,6 @@
     ],
     "moduleResolution": "bundler",
     "declaration": true,
-    "declarationMap": true,
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": ".",
