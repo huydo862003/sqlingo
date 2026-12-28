@@ -2671,14 +2671,15 @@ export function trimSql (this: Generator, expression: TrimExpr, options: {
     defaultTrimType = '',
   } = options;
 
-  const target = this.sql(expression, 'this');
-  const trimType = this.sql(expression, 'position') || defaultTrimType;
   const removeChars = this.sql(expression, 'expression');
-  const collation = this.sql(expression, 'collation');
 
   if (!removeChars) {
     return this.trimSql(expression);
   }
+
+  const target = this.sql(expression, 'this');
+  const trimType = this.sql(expression, 'position') || defaultTrimType;
+  const collation = this.sql(expression, 'collation');
 
   const typePart = trimType ? `${trimType} ` : '';
   const charPart = removeChars ? `${removeChars} ` : '';

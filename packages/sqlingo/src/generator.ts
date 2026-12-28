@@ -5973,6 +5973,7 @@ export class Generator {
         } else {
           alias.setArgKey('columns', [offset]);
         }
+        expression.setArgKey('offset', undefined);
       }
     }
 

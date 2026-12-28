@@ -1636,6 +1636,10 @@ FROM json_data, field_ids`,
       'SELECT * FROM UNNEST(ARRAY[1, 2], ARRAY[\'foo\', \'bar\', \'baz\']) AS x(a, b)',
     );
 
+    this.validateIdentity(
+      "SELECT TRIM(ARRAY_TO_STRING(ARRAY(SELECT val FROM UNNEST(ARRAY['a', 'b']) WITH ORDINALITY AS u(val, rn)), ' '))",
+    );
+
     this.validateAll(
       'SELECT UNNEST(c) FROM t',
       {
