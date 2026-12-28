@@ -80,6 +80,7 @@ import type {
   EncryptRawExpr,
   ParseUrlExpr,
   ParseIpExpr,
+  DecompressStringExpr,
   SoundexExpr,
   ArrayUnionAggExpr,
   StuffExpr,
@@ -4581,6 +4582,12 @@ class DuckDBGenerator extends Generator {
 
   parseIpSql (expression: ParseIpExpr): string {
     this.unsupported('PARSE_IP is not supported in DuckDB');
+
+    return this.functionFallbackSql(expression);
+  }
+
+  decompressStringSql (expression: DecompressStringExpr): string {
+    this.unsupported('DECOMPRESS_STRING is not supported in DuckDB');
 
     return this.functionFallbackSql(expression);
   }
