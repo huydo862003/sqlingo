@@ -5159,7 +5159,6 @@ export class Parser {
       this.raiseError('Expected FUNCTION or PROCEDURE after EXECUTE');
     }
 
-    // Forward-port of upstream sqlglot 8e5e2557c (closes #7527)
     const funcCall = this.parseColumn();
 
     return this.expression(TriggerExecuteExpr, {
