@@ -38,7 +38,6 @@ import type {
   TimestampTruncExpr,
   BitwiseNotExpr,
   WithinGroupExpr,
-  LowerExpr,
   PadExpr,
   ReverseExpr,
   ArraysZipExpr,
@@ -86,6 +85,9 @@ import type {
   ArrayUnionAggExpr,
   StuffExpr,
   ReduceExpr,
+
+  UuidExpr,
+  HexEncodeExpr,
 } from '../expressions';
 import {
   FirstValueExpr,
@@ -111,12 +113,12 @@ import {
   Base64DecodeStringExpr,
   BitwiseAndExpr,
   ArrayDistinctExpr,
-  UuidExpr,
   ArrayExceptExpr,
   ArrayIntersectExpr,
   ArrayMaxExpr,
   ArraySizeExpr,
   NullExpr,
+  LowerExpr,
   NeqExpr,
   ArrayMinExpr,
   maybeParse,
@@ -6787,6 +6789,36 @@ FROM (
     }
 
     return this.sql(result);
+  }
+
+  hexencodeSql (expression: HexEncodeExpr): string {
+    const arg = expression.args.this;
+    const caseArg = expression.args.case;
+    const hexExpr = new HexExpr({
+      this: arg,
+    });
+
+    if (!caseArg) {
+      return this.sql(hexExpr);
+    }
+
+    return this.sql(
+      new CaseExpr({})
+        .when(
+          new IsExpr({
+            this: caseArg,
+            expression: new NullExpr({}),
+          }),
+          new NullExpr({}),
+        )
+        .when(
+          caseArg.copy().eq(LiteralExpr.number(0)),
+          new LowerExpr({
+            this: hexExpr.copy(),
+          }),
+        )
+        .else(hexExpr),
+    );
   }
 
   replaceSql (expression: ReplaceExpr): string {
