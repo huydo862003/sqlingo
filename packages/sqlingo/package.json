@@ -265,8 +265,8 @@
 		"@types/node": "^26.6.3",
 		"tsup": "^8.5.1",
 		"typescript": "^5.9.3",
-		"vite": "^7.3.8",
-		"vitest": "5.0.3"
+		"vite": "^8.4.6",
+		"vitest": "5.1.2"
 	},
 	"peerDependencies": {
 		"luxon": "^3.7.2"

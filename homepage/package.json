@@ -24,7 +24,7 @@
     "vue-router": "^5.3.1"
   },
   "devDependencies": {
-    "typerighter": "^0.75.1",
+    "typerighter": "^0.76.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.3",
@@ -32,9 +32,9 @@
     "@vitejs/plugin-vue": "^6.0.9",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
-    "vite": "^7.3.8",
-    "vite-ssg": "^28.3.0",
-    "vitest": "^5.0.3",
+    "vite": "^8.4.6",
+    "vite-ssg": "^29.1.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.1"
   }
 }
