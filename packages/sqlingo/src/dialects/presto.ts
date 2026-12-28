@@ -112,6 +112,7 @@ import {
   Sha2DigestExpr,
   Sha1DigestExpr,
   ShaExpr,
+  SubstringExpr,
   XorExpr,
   TruncExpr,
   WithinGroupExpr,
@@ -1403,6 +1404,10 @@ class PrestoGenerator extends Generator {
       [
         Sha2DigestExpr,
         sha2DigestSql,
+      ],
+      [
+        SubstringExpr,
+        renameFunc('SUBSTR'),
       ],
     ]);
   }

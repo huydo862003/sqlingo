@@ -418,7 +418,7 @@ class TestPresto extends Validator {
       {
         write: {
           duckdb: 'STRPTIME(SUBSTRING(x, 1, 10), \'%Y-%m-%d\')',
-          presto: 'DATE_PARSE(SUBSTRING(x, 1, 10), \'%Y-%m-%d\')',
+          presto: 'DATE_PARSE(SUBSTR(x, 1, 10), \'%Y-%m-%d\')',
           hive: 'CAST(SUBSTRING(x, 1, 10) AS TIMESTAMP)',
           spark: 'TO_TIMESTAMP(SUBSTRING(x, 1, 10), \'yyyy-MM-dd\')',
         },
@@ -429,7 +429,7 @@ class TestPresto extends Validator {
       {
         write: {
           duckdb: 'STRPTIME(SUBSTRING(x, 1, 10), \'%Y-%m-%d\')',
-          presto: 'DATE_PARSE(SUBSTRING(x, 1, 10), \'%Y-%m-%d\')',
+          presto: 'DATE_PARSE(SUBSTR(x, 1, 10), \'%Y-%m-%d\')',
           hive: 'CAST(SUBSTRING(x, 1, 10) AS TIMESTAMP)',
           spark: 'TO_TIMESTAMP(SUBSTRING(x, 1, 10), \'yyyy-MM-dd\')',
         },
@@ -1104,7 +1104,7 @@ class TestPresto extends Validator {
       },
     });
     this.validateAll(
-      'SELECT SUBSTRING(a, 1, 3), SUBSTRING(a, LENGTH(a) - (3 - 1))',
+      'SELECT SUBSTR(a, 1, 3), SUBSTR(a, LENGTH(a) - (3 - 1))',
       {
         read: {
           redshift: 'SELECT LEFT(a, 3), RIGHT(a, 3)',
