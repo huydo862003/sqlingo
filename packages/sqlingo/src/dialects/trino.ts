@@ -216,7 +216,6 @@ class TrinoParser extends Presto.Parser {
 class TrinoGenerator extends Presto.Generator {
   // port from _Dialect metaclass logic
   static SUPPORTS_DECODE_CASE = false;
-  static CONCAT_WS_COALESCE = true;
   static EXCEPT_INTERSECT_SUPPORT_ALL_CLAUSE = true;
 
   // port from _Dialect metaclass logic
@@ -347,6 +346,7 @@ export class Trino extends Presto {
   static DIALECT_NAME = Dialects.TRINO;
   static SUPPORTS_USER_DEFINED_TYPES = false;
   static LOG_BASE_FIRST = true;
+  static CONCAT_WS_COALESCE = true;
 
   static Tokenizer = TrinoTokenizer;
   static Parser = TrinoParser;

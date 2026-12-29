@@ -1085,6 +1085,15 @@ CONNECT BY PRIOR employee_id = manager_id AND LEVEL <= 4`;
       { checkCommandWarning: true },
     );
   }
+
+  testListagg () {
+    this.validateIdentity(
+      "SELECT LISTAGG(last_name, '; ' ON OVERFLOW TRUNCATE '...' WITH COUNT) WITHIN GROUP (ORDER BY hire_date) FROM employees",
+    );
+    this.validateIdentity(
+      "SELECT LISTAGG(last_name, '; ' ON OVERFLOW ERROR) WITHIN GROUP (ORDER BY hire_date) FROM employees",
+    );
+  }
 }
 
 const t = new TestOracle();
@@ -1114,4 +1123,5 @@ describe('TestOracle', () => {
   test('testPseudocolumns', () => t.testPseudocolumns());
   test('testFullProcedure', () => t.testFullProcedure());
   test('testCreateTrigger', () => t.testCreateTrigger());
+  test('testListagg', () => t.testListagg());
 });

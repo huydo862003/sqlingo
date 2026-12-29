@@ -11,6 +11,8 @@ import {
   CaseExpr,
   ConcatExpr,
   OrderExpr,
+  TableExpr,
+  ColumnDefExpr,
 } from '../../src/expressions';
 import {
   OptimizeError,
@@ -72,6 +74,9 @@ import {
 import {
   canonicalize,
 } from '../../src/optimizer/canonicalize';
+import {
+  canonicalizeInternalNames,
+} from '../../src/optimizer/canonicalize_internal_names';
 import {
   normalizeIdentifiers,
 } from '../../src/optimizer/normalize_identifiers';
@@ -376,6 +381,20 @@ describe('TestOptimizer', () => {
       db: 'db',
       catalog: 'c',
     });
+  });
+
+  it('test_qualify_tables_copies_typed_alias_columns', () => {
+    const expression = parseOne("SELECT * FROM JSON_TO_RECORDSET(z) AS y(\"rank\" INT)");
+
+    const original = (expression.find(TableExpr)!.getArgKey('alias') as any).columns[0];
+    expect(original).toBeInstanceOf(ColumnDefExpr);
+
+    qualifyTables(expression, { canonicalizeTableAliases: true });
+
+    const updated = (expression.find(TableExpr)!.getArgKey('alias') as any).columns[0];
+    expect(updated).toBeInstanceOf(ColumnDefExpr);
+    expect(updated).not.toBe(original);
+    expect(updated.sql()).toBe(original.sql());
   });
 
   it('test_normalize', () => {
@@ -810,6 +829,77 @@ describe('TestOptimizer', () => {
     }).toThrow(OptimizeError);
   });
 
+  it('test_qualify_columns_unpivot_cte', () => {
+    expect(
+      qualify(
+        parseOne(
+          "WITH produce AS (SELECT 'Kale' AS product, 51 AS q1, 23 AS q2) SELECT * FROM produce UNPIVOT(sales FOR quarter IN (q1, q2))",
+          { read: 'bigquery' },
+        ),
+        { dialect: 'bigquery' },
+      ).sql({ dialect: 'bigquery' }),
+    ).toBe(
+      "WITH `produce` AS (SELECT 'Kale' AS `product`, 51 AS `q1`, 23 AS `q2`) SELECT `produce`.`product` AS `product`, `produce`.`quarter` AS `quarter`, `produce`.`sales` AS `sales` FROM `produce` AS `produce` UNPIVOT(`sales` FOR `quarter` IN (`produce`.`q1`, `produce`.`q2`)) AS `produce`",
+    );
+
+    expect(
+      qualify(
+        parseOne(
+          'WITH cte AS (SELECT 1 AS a, 2 AS b, 3 AS c) SELECT u.val, u.name FROM cte UNPIVOT(val FOR name IN (a, b, c)) AS u',
+        ),
+      ).sql(),
+    ).toBe(
+      'WITH "cte" AS (SELECT 1 AS "a", 2 AS "b", 3 AS "c") SELECT "u"."val" AS "val", "u"."name" AS "name" FROM "cte" AS "cte" UNPIVOT("val" FOR "name" IN ("cte"."a", "cte"."b", "cte"."c")) AS "u"',
+    );
+
+    expect(
+      qualify(
+        parseOne(
+          "WITH produce AS (SELECT 'Kale' AS product, 51 AS q1, 23 AS q2, 45 AS q3, 3 AS q4) SELECT * FROM produce UNPIVOT((first_half, second_half) FOR semesters IN ((q1, q2) AS 'h1', (q3, q4) AS 'h2'))",
+          { read: 'bigquery' },
+        ),
+        { dialect: 'bigquery' },
+      ).sql({ dialect: 'bigquery' }),
+    ).toBe(
+      "WITH `produce` AS (SELECT 'Kale' AS `product`, 51 AS `q1`, 23 AS `q2`, 45 AS `q3`, 3 AS `q4`) SELECT `produce`.`product` AS `product`, `produce`.`semesters` AS `semesters`, `produce`.`first_half` AS `first_half`, `produce`.`second_half` AS `second_half` FROM `produce` AS `produce` UNPIVOT((`first_half`, `second_half`) FOR `semesters` IN ((`produce`.`q1`, `produce`.`q2`) AS 'h1', (`produce`.`q3`, `produce`.`q4`) AS 'h2')) AS `produce`",
+    );
+  });
+
+  it('test_qualify_columns_explode', () => {
+    let schema: Record<string, Record<string, string>> = { my_table: { items: 'ARRAY<STRUCT<name STRING, age INT>>' } };
+    let expression = annotateTypes(
+      qualify(
+        parseOne(
+          'SELECT ci.name, ci.age FROM my_table LATERAL VIEW EXPLODE(items) ci AS ci',
+          { read: 'spark' },
+        ),
+        { schema, dialect: 'spark' },
+      ),
+      { schema, dialect: 'spark' },
+    );
+    expect(expression.sql({ dialect: 'spark' })).toBe(
+      'SELECT `ci`.`name` AS `name`, `ci`.`age` AS `age` FROM `my_table` AS `my_table` LATERAL VIEW EXPLODE(`my_table`.`items`) ci AS `ci`',
+    );
+    expect(narrowInstanceOf(expression.selects[0].type, DataTypeExpr)?.sql()).toBe(DataTypeExpr.build('STRING', { dialect: 'spark' })?.sql());
+    expect(narrowInstanceOf(expression.selects[1].type, DataTypeExpr)?.sql()).toBe(DataTypeExpr.build('INT', { dialect: 'spark' })?.sql());
+
+    schema = { my_table: { items: 'ARRAY<STRUCT<amount FLOAT, type STRING>>' } };
+    expression = annotateTypes(
+      qualify(
+        parseOne(
+          "SELECT (SELECT SUM(ci.amount) FROM my_table LATERAL VIEW EXPLODE(items) ci AS ci WHERE ci.type = 'promotion') AS total FROM my_table",
+          { read: 'spark' },
+        ),
+        { schema, dialect: 'spark' },
+      ),
+      { schema, dialect: 'spark' },
+    );
+    expect(expression.sql({ dialect: 'spark' })).toBe(
+      "SELECT (SELECT SUM(`ci`.`amount`) AS `_col_0` FROM `my_table` AS `my_table` LATERAL VIEW EXPLODE(`my_table`.`items`) ci AS `ci` WHERE `ci`.`type` = 'promotion') AS `total` FROM `my_table` AS `my_table`",
+    );
+    expect(narrowInstanceOf(expression.selects[0].type, DataTypeExpr)?.sql()).toBe(DataTypeExpr.build('DOUBLE', { dialect: 'spark' })?.sql());
+  });
+
   it('test_qualify_columns__with_invisible', () => {
     const s = new MappingSchema({
       schema: schema,
@@ -1097,6 +1187,200 @@ describe('TestOptimizer', () => {
 
   it('test_eliminate_subqueries', () => {
     checkFile('eliminate_subqueries', (e) => eliminateSubqueries(e));
+  });
+
+  it('test_canonicalize_internal_names', () => {
+    const qualifyThenCanonicalize = (expression: Expression, options?: Record<string, unknown>): Expression => {
+      const qualified = qualify(expression, options);
+      return canonicalizeInternalNames(qualified);
+    };
+
+    const extSchema = {
+      ...schema,
+      jtbl: { j: 'JSON' },
+      pvt: { c: 'TEXT', v: 'INT' },
+    };
+
+    checkFile('canonicalize_internal_names', qualifyThenCanonicalize, {
+      schema: extSchema,
+      catalog: 'c',
+      db: 'db',
+    });
+
+    // Physical table identity is part of the data contract
+    const canonA = qualifyThenCanonicalize(
+      parseOne('SELECT id, name FROM cat.db.users WHERE id > 5'),
+      { schema: { cat: { db: { users: { id: 'INT', name: 'TEXT' } } } } },
+    );
+    const canonDiffTable = qualifyThenCanonicalize(
+      parseOne('SELECT id, name FROM cat.db.employees WHERE id > 5'),
+      { schema: { cat: { db: { employees: { id: 'INT', name: 'TEXT' } } } } },
+    );
+    expect(canonA.sql()).not.toBe(canonDiffTable.sql());
+
+    // Renaming a base-table column is a data-contract change
+    const canonRename = qualifyThenCanonicalize(
+      parseOne('SELECT emp_id, full_name FROM cat.db.users WHERE emp_id > 5'),
+      { schema: { cat: { db: { users: { emp_id: 'INT', full_name: 'TEXT' } } } } },
+    );
+    expect(canonA.sql()).not.toBe(canonRename.sql());
+
+    // User-chosen table alias is an internal handle
+    const canonAliasA = qualifyThenCanonicalize(
+      parseOne('SELECT foo.id FROM users AS foo'),
+      { schema: { users: { id: 'INT' } } },
+    );
+    const canonAliasB = qualifyThenCanonicalize(
+      parseOne('SELECT bar.id FROM users AS bar'),
+      { schema: { users: { id: 'INT' } } },
+    );
+    expect(canonAliasA.sql()).toBe(canonAliasB.sql());
+
+    // Aliases on sources whose columns are never referenced are still canonicalized
+    const canonUnrefA = qualifyThenCanonicalize(
+      parseOne('SELECT 1 FROM users AS foo CROSS JOIN logs AS bar'),
+      { schema: { users: { id: 'INT' }, logs: { id: 'INT' } } },
+    );
+    const canonUnrefB = qualifyThenCanonicalize(
+      parseOne('SELECT 1 FROM users AS baz CROSS JOIN logs AS qux'),
+      { schema: { users: { id: 'INT' }, logs: { id: 'INT' } } },
+    );
+    expect(canonUnrefA.sql()).toBe(canonUnrefB.sql());
+
+    const canonExistsA = qualifyThenCanonicalize(
+      parseOne('SELECT 1 FROM t WHERE EXISTS(SELECT 1 FROM s AS abc)'),
+      { schema: { t: { id: 'INT' }, s: { id: 'INT' } } },
+    );
+    const canonExistsB = qualifyThenCanonicalize(
+      parseOne('SELECT 1 FROM t WHERE EXISTS(SELECT 1 FROM s AS xyz)'),
+      { schema: { t: { id: 'INT' }, s: { id: 'INT' } } },
+    );
+    expect(canonExistsA.sql()).toBe(canonExistsB.sql());
+
+    // Physical table identity is preserved; alias is canonicalized
+    const canon = qualifyThenCanonicalize(
+      parseOne('SELECT a FROM x'),
+      { schema: { x: { a: 'INT' } }, db: 'mydb', catalog: 'cat' },
+    );
+    expect(canon.sql()).toBe('SELECT "_t0"."a" AS "a" FROM "cat"."mydb"."x" AS "_t0"');
+
+    // Top-level output alias is part of the contract
+    const canonNamed = qualifyThenCanonicalize(
+      parseOne('SELECT a AS alpha FROM x'),
+      { schema: { x: { a: 'INT' } } },
+    );
+    const canonRenamed = qualifyThenCanonicalize(
+      parseOne('SELECT a AS beta FROM x'),
+      { schema: { x: { a: 'INT' } } },
+    );
+    expect(canonNamed.sql()).not.toBe(canonRenamed.sql());
+
+    // Internal alias inside a CTE is self-consistent
+    const canonInnerA = qualifyThenCanonicalize(
+      parseOne('WITH t AS (SELECT a AS foo FROM x) SELECT foo AS result FROM t'),
+      { schema: { x: { a: 'INT' } } },
+    );
+    const canonInnerB = qualifyThenCanonicalize(
+      parseOne('WITH t AS (SELECT a AS bar FROM x) SELECT bar AS result FROM t'),
+      { schema: { x: { a: 'INT' } } },
+    );
+    expect(canonInnerA.sql()).toBe(canonInnerB.sql());
+
+    // Changing which base-table column a CTE reads must be detected
+    const canonCteColA = qualifyThenCanonicalize(
+      parseOne('WITH t AS (SELECT a AS x FROM src) SELECT x FROM t'),
+      { schema: { src: { a: 'INT', b: 'INT' } } },
+    );
+    const canonCteColB = qualifyThenCanonicalize(
+      parseOne('WITH t AS (SELECT b AS x FROM src) SELECT x FROM t'),
+      { schema: { src: { a: 'INT', b: 'INT' } } },
+    );
+    expect(canonCteColA.sql()).not.toBe(canonCteColB.sql());
+
+    // UNION BY NAME: different column-name sets must produce different canonical forms
+    const schemaUx = { x: { a: 'INT' }, y: { a: 'INT', b: 'INT' } };
+    const canonMatch = qualifyThenCanonicalize(
+      parseOne('SELECT a FROM x UNION BY NAME SELECT a FROM y', { dialect: 'duckdb' }),
+      { schema: schemaUx, dialect: 'duckdb' },
+    ).sql({ dialect: 'duckdb' });
+    const canonDiff = qualifyThenCanonicalize(
+      parseOne('SELECT a FROM x UNION BY NAME SELECT b FROM y', { dialect: 'duckdb' }),
+      { schema: schemaUx, dialect: 'duckdb' },
+    ).sql({ dialect: 'duckdb' });
+    expect(canonMatch).not.toBe(canonDiff);
+
+    // UNION BY NAME with a nested rhs
+    const schemaNested = { x: { a: 'INT' }, y: { b: 'INT' }, z: { c: 'INT', d: 'INT' } };
+    const canonNestedA = qualifyThenCanonicalize(
+      parseOne(
+        'SELECT a + 1 AS shared FROM x UNION BY NAME (SELECT b AS shared FROM y UNION BY NAME SELECT c AS shared FROM z)',
+        { dialect: 'duckdb' },
+      ),
+      { schema: schemaNested, dialect: 'duckdb' },
+    ).sql({ dialect: 'duckdb' });
+    const canonNestedB = qualifyThenCanonicalize(
+      parseOne(
+        'SELECT a + 1 AS shared FROM x UNION BY NAME (SELECT b AS shared FROM y UNION BY NAME SELECT d AS shared FROM z)',
+        { dialect: 'duckdb' },
+      ),
+      { schema: schemaNested, dialect: 'duckdb' },
+    ).sql({ dialect: 'duckdb' });
+    expect(canonNestedA).not.toBe(canonNestedB);
+
+    // Case-folding: postgres (lowercase-folding)
+    const pgSchema = { x: { a: 'INT', b: 'INT' } };
+    const canonPgA = qualifyThenCanonicalize(
+      parseOne('SELECT a FROM x', { dialect: 'postgres' }),
+      { schema: pgSchema, dialect: 'postgres' },
+    ).sql({ dialect: 'postgres' });
+    const canonPgQa = qualifyThenCanonicalize(
+      parseOne('SELECT "a" FROM x', { dialect: 'postgres' }),
+      { schema: pgSchema, dialect: 'postgres' },
+    ).sql({ dialect: 'postgres' });
+    expect(canonPgA).toBe(canonPgQa);
+
+    // Snowflake (upper-folding): unquoted `a` -> `A`, quoted `"a"` stays lowercase
+    const sfSchema = { X: { A: 'INT', '"a"': 'INT' } };
+    const canonSf = qualifyThenCanonicalize(
+      parseOne('SELECT a, "a" FROM x', { dialect: 'snowflake' }),
+      { schema: sfSchema, dialect: 'snowflake' },
+    ).sql({ dialect: 'snowflake' });
+    expect(canonSf).toBe('SELECT "_t0"."A" AS "A", "_t0"."a" AS "a" FROM "_t0" AS "_t0"');
+
+    // Unquoted `A` and quoted `"A"` reference the same column in Snowflake
+    const sfSchema2 = { X: { A: 'INT' } };
+    const canonSf2 = qualifyThenCanonicalize(
+      parseOne('SELECT A, "A" FROM x', { dialect: 'snowflake' }),
+      { schema: sfSchema2, dialect: 'snowflake' },
+    ).sql({ dialect: 'snowflake' });
+    expect(canonSf2).toBe('SELECT "_t0"."A" AS "A", "_t0"."A" AS "A" FROM "_t0" AS "_t0"');
+
+    // CTE self-join: each reference must get a distinct per-reference alias
+    const cteSelfJoinSchema = { src: { foo: 'INT', bar: 'INT' } };
+    const canonSelfJoin = qualifyThenCanonicalize(
+      parseOne(
+        'WITH t AS (SELECT * FROM src) SELECT x.foo AS l, y.bar AS r FROM t AS x JOIN t AS y ON x.foo = y.foo',
+      ),
+      { schema: cteSelfJoinSchema },
+    );
+    expect(canonSelfJoin.sql()).toBe(
+      'WITH "_t1" AS (SELECT "_t0"."foo" AS "_c0", "_t0"."bar" AS "_c1" FROM "_t0" AS "_t0") '
+      + 'SELECT "_t2"."_c0" AS "l", "_t3"."_c1" AS "r" '
+      + 'FROM "_t1" AS "_t2" JOIN "_t1" AS "_t3" ON "_t2"."_c0" = "_t3"."_c0"',
+    );
+
+    // Three references to the same CTE: each gets its own alias
+    const canonTriple = qualifyThenCanonicalize(
+      parseOne(
+        'WITH t AS (SELECT * FROM src) SELECT a.foo, b.foo, c.foo FROM t AS a JOIN t AS b ON a.foo = b.foo JOIN t AS c ON b.foo = c.foo',
+      ),
+      { schema: cteSelfJoinSchema },
+    );
+    const canonTripleScope = buildScope(canonTriple);
+    expect(canonTripleScope).not.toBeNull();
+    const outerTableAliases = canonTripleScope!.tables.map((t) => t.alias);
+    expect(new Set(outerTableAliases).size).toBe(3);
+    expect(Object.keys(canonTripleScope!.selectedSources).length).toBe(3);
   });
 
   it('test_canonicalize', () => {

@@ -415,6 +415,16 @@ class TestRedshift extends Validator {
     this.validateIdentity('SELECT DATEADD(DAY, 1, \'today\')');
     this.validateIdentity('SELECT * FROM #x');
     this.validateIdentity('SELECT INTERVAL \'5 DAY\'');
+    this.validateIdentity("SELECT date_col - INTERVAL '30' FROM t");
+    this.validateIdentity("SELECT date_col - INTERVAL '1' AS one_second_later");
+    this.validateIdentity(
+      "SELECT date_col - INTERVAL '30' DAY FROM t",
+      "SELECT date_col - INTERVAL '30 DAY' FROM t",
+    );
+    this.validateIdentity(
+      "SELECT date_col - INTERVAL '1' HOUR AS one_hour_later",
+      "SELECT date_col - INTERVAL '1 HOUR' AS one_hour_later",
+    );
     this.validateIdentity('foo$');
     this.validateIdentity('CAST(\'bla\' AS SUPER)');
     this.validateIdentity('CREATE TABLE real1 (realcol REAL)');

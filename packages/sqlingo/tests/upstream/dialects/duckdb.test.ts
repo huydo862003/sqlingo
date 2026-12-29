@@ -546,6 +546,12 @@ class TestDuckDB extends Validator {
         snowflake: "SELECT TO_VARIANT(ARRAY_CONSTRUCT())",
       },
     });
+    this.validateAll("SELECT JSON_ARRAY('a', 'b', 'c', 'd', 'e')", {
+      write: {
+        duckdb: "SELECT JSON_ARRAY('a', 'b', 'c', 'd', 'e')",
+        snowflake: "SELECT TO_VARIANT(ARRAY_CONSTRUCT('a', 'b', 'c', 'd', 'e'))",
+      },
+    });
     this.validateIdentity(
       'SELECT JSON_EXTRACT_STRING(\'{ "family": "anatidae", "species": [ "duck", "goose", "swan", null ] }\', [\'$.family\', \'$.species\'])',
       'SELECT \'{ "family": "anatidae", "species": [ "duck", "goose", "swan", null ] }\' ->> [\'$.family\', \'$.species\']',
@@ -637,6 +643,24 @@ class TestDuckDB extends Validator {
         spark: 'SELECT COLLECT_SET(sample_col) FROM sample_table',
       },
     });
+    this.validateAll(
+      'SELECT LIST(col) FROM t',
+      {
+        write: {
+          duckdb: 'SELECT ARRAY_AGG(col) FROM t',
+          snowflake: 'SELECT ARRAY_AGG(col) FROM t',
+        },
+      },
+    );
+    this.validateAll(
+      'SELECT LIST_DISTINCT(col)',
+      {
+        write: {
+          duckdb: 'SELECT LIST_DISTINCT(col)',
+          snowflake: 'SELECT ARRAY_DISTINCT(ARRAY_COMPACT(col))',
+        },
+      },
+    );
     this.validateAll(
       'SELECT LIST_TRANSFORM(STR_SPLIT_REGEX(\'abc , dfg \', \',\'), x -> TRIM(x))',
       {
@@ -894,9 +918,6 @@ class TestDuckDB extends Validator {
       },
     });
     this.validateAll('STRING_TO_ARRAY(x, \'a\')', {
-      read: {
-        snowflake: 'STRTOK_TO_ARRAY(x, \'a\')',
-      },
       write: {
         duckdb: 'STR_SPLIT(x, \'a\')',
         presto: 'SPLIT(x, \'a\')',

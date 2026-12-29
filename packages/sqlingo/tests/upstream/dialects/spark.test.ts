@@ -346,6 +346,17 @@ TBLPROPERTIES (
       read: 'spark',
     }).assertIs(RefreshExpr);
 
+    this.validateAll(
+      "CONCAT_WS(' ', NULL, 'Smith')",
+      {
+        write: {
+          duckdb: "CONCAT_WS(' ', NULL, 'Smith')",
+          spark: "CONCAT_WS(' ', NULL, 'Smith')",
+          hive: "CONCAT_WS(' ', NULL, 'Smith')",
+        },
+      },
+    );
+
     // Spark TRUNC is date-only, should parse to DateTrunc (not numeric Trunc)
     this.validateIdentity('TRUNC(date_col, \'MM\')').assertIs(DateTruncExpr);
 
@@ -1725,6 +1736,18 @@ TBLPROPERTIES (
       "WITH `test_table` AS (SELECT 12345 AS `id_column`, ARRAY(STRUCT('John' AS `name`, 30 AS `age`), STRUCT('Mary' AS `name`, 20 AS `age`), STRUCT('Mike' AS `name`, 80 AS `age`), STRUCT('Dan' AS `name`, 50 AS `age`)) AS `struct_column`) SELECT `test_table`.`id_column` AS `id_column`, `explode_view`.`new_column`.`name` AS `name`, `explode_view`.`new_column`.`age` AS `age` FROM `test_table` AS `test_table` LATERAL VIEW EXPLODE(`test_table`.`struct_column`) explode_view AS `new_column`",
     );
   }
+
+  testNamedStruct () {
+    this.validateAll(
+      "SELECT named_struct('a', 1, 'b', 'x')",
+      {
+        write: {
+          spark: "SELECT STRUCT(1 AS a, 'x' AS b)",
+          databricks: "SELECT STRUCT(1 AS a, 'x' AS b)",
+        },
+      },
+    );
+  }
 }
 
 const t = new TestSpark();
@@ -1751,4 +1774,5 @@ describe('TestSpark', () => {
   test('testArrayInsert', () => t.testArrayInsert());
   test('test_try_divide', () => t.testTryDivide());
   test('testTranspileAnnotatedExplodedColumn', () => t.testTranspileAnnotatedExplodedColumn());
+  test('testNamedStruct', () => t.testNamedStruct());
 });

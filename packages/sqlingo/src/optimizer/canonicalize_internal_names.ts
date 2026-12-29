@@ -58,7 +58,7 @@ export function canonicalizeInternalNames<E extends Expression> (expression: E):
 
     if (node instanceof SetOperationExpr) {
       stack.push((node.args.this as Expression).unnest());
-      if (node.getArgKey('by_name')) {
+      if (node.getArgKey('byName')) {
         stack.push((node.args.expression as Expression).unnest());
       }
     } else {
@@ -322,7 +322,7 @@ export function canonicalizeInternalNames<E extends Expression> (expression: E):
       const leftOut = scopeOutputs.get(scope.unionScopes[0].expression.id) ?? {};
 
       Object.assign(outputMap, leftOut);
-      if ((scopeExpr as SetOperationExpr).getArgKey('by_name')) {
+      if ((scopeExpr as SetOperationExpr).getArgKey('byName')) {
         const rightOut = scopeOutputs.get(scope.unionScopes[1].expression.id) ?? {};
 
         for (const [
@@ -351,7 +351,7 @@ export function canonicalizeInternalNames<E extends Expression> (expression: E):
       }
     }
 
-    if (scopeExpr instanceof SetOperationExpr && (scopeExpr as SetOperationExpr).getArgKey('by_name') && 2 <= scope.unionScopes?.length) {
+    if (scopeExpr instanceof SetOperationExpr && (scopeExpr as SetOperationExpr).getArgKey('byName') && 2 <= scope.unionScopes?.length) {
       const [
         leftScope,
         rightScope,

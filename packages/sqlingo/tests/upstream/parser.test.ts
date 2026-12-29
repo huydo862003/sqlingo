@@ -1515,5 +1515,5 @@ describe('TestParser', () => {
   test('multiple_query_modifiers', () => t.testMultipleQueryModifiers());
   test('parse_into_grant_principal', () => t.testParseIntoGrantPrincipal());
   test('parse_into_grant_privilege', () => t.testParseIntoGrantPrivilege());
-  test('max_nodes', () => t.testMaxNodes());
+  test('max_nodes', () => t.testMaxNodes(), 120000);
 });

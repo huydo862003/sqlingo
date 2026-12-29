@@ -90,6 +90,7 @@ import {
   StarMapExpr,
   StrToTimeExpr,
   StrtokExpr,
+  StrtokToArrayExpr,
   StructExpr, TryCastExpr, TsOrDsToDateExpr, TsOrDsToTimeExpr, UnixToTimeExpr,
   wrap,
   UnnestExpr,
@@ -1705,6 +1706,10 @@ class SnowflakeParser extends Parser {
           }),
         STDDEV_SAMP: (args: unknown[]) => StddevExpr.fromArgList(args),
         STRTOK: buildStrtok,
+        STRTOK_TO_ARRAY: (args: Expression[]) => new StrtokToArrayExpr({
+          this: seqGet(args, 0),
+          expression: seqGet(args, 1) ?? LiteralExpr.string(' '),
+        }),
         SYSDATE: (args: Expression[]) =>
           new CurrentTimestampExpr({
             this: seqGet(args, 0),
@@ -3467,6 +3472,10 @@ class SnowflakeGenerator extends Generator {
       ],
       [
         StringToArrayExpr,
+        renameFunc('STRTOK_TO_ARRAY'),
+      ],
+      [
+        StrtokToArrayExpr,
         renameFunc('STRTOK_TO_ARRAY'),
       ],
       [

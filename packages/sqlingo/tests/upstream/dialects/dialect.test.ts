@@ -2479,10 +2479,9 @@ class TestDialect extends Validator {
         write: {
           clickhouse: "CONCAT_WS('-', 'a', 'b')",
           duckdb: "CASE WHEN '-' IS NULL OR 'a' IS NULL OR 'b' IS NULL THEN NULL ELSE CONCAT_WS('-', 'a', 'b') END",
-          presto: "CONCAT_WS('-', CAST('a' AS VARCHAR), CAST('b' AS VARCHAR))",
-          hive: "CONCAT_WS('-', 'a', 'b')",
-          spark: "CONCAT_WS('-', 'a', 'b')",
-          trino: "CONCAT_WS('-', CAST('a' AS VARCHAR), CAST('b' AS VARCHAR))",
+          hive: "CASE WHEN '-' IS NULL OR 'a' IS NULL OR 'b' IS NULL THEN NULL ELSE CONCAT_WS('-', 'a', 'b') END",
+          spark: "CASE WHEN '-' IS NULL OR 'a' IS NULL OR 'b' IS NULL THEN NULL ELSE CONCAT_WS('-', 'a', 'b') END",
+          trino: "CASE WHEN '-' IS NULL OR 'a' IS NULL OR 'b' IS NULL THEN NULL ELSE CONCAT_WS('-', CAST('a' AS VARCHAR), CAST('b' AS VARCHAR)) END",
         },
       },
     );
@@ -2492,10 +2491,9 @@ class TestDialect extends Validator {
         write: {
           clickhouse: "CONCAT_WS('-', x)",
           duckdb: "CASE WHEN '-' IS NULL OR x IS NULL THEN NULL ELSE CONCAT_WS('-', x) END",
-          hive: "CONCAT_WS('-', x)",
-          presto: "CONCAT_WS('-', CAST(x AS VARCHAR))",
-          spark: "CONCAT_WS('-', x)",
-          trino: "CONCAT_WS('-', CAST(x AS VARCHAR))",
+          hive: "CASE WHEN '-' IS NULL OR x IS NULL THEN NULL ELSE CONCAT_WS('-', x) END",
+          spark: "CASE WHEN '-' IS NULL OR x IS NULL THEN NULL ELSE CONCAT_WS('-', x) END",
+          trino: "CASE WHEN '-' IS NULL OR x IS NULL THEN NULL ELSE CONCAT_WS('-', CAST(x AS VARCHAR)) END",
         },
       },
     );

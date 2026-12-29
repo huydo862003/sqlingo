@@ -8219,6 +8219,8 @@ export class DropPartitionExpr extends Expression {
 export class DropPrimaryKeyExpr extends Expression {
   static key = ExpressionKey.DROP_PRIMARY_KEY;
 
+  static requiredArgs = new Set<string>([]);
+
   static availableArgs = new Set<string>([]);
 
   declare args: BaseExpressionArgs;
@@ -9290,6 +9292,10 @@ export class TableColumnExpr extends Expression {
 
   constructor (args: TableColumnExprArgs = {}) {
     super(args);
+  }
+
+  get outputName (): string {
+    return this.name;
   }
 
 }
@@ -19582,7 +19588,6 @@ export class StringToArrayExpr extends FuncExpr {
   static _sqlNames = [
     'STRING_TO_ARRAY',
     'SPLIT_BY_STRING',
-    'STRTOK_TO_ARRAY',
   ];
 
   static availableArgs = new Set([
@@ -19600,6 +19605,38 @@ export class StringToArrayExpr extends FuncExpr {
   declare args: StringToArrayExprArgs;
 
   constructor (args: StringToArrayExprArgs = {}) {
+    super(args);
+  }
+
+  static {
+    this.register();
+  }
+}
+
+export type StrtokToArrayExprArgs = Merge<[
+  FuncExprArgs,
+  {
+    this?: ExpressionOrString;
+    expression?: ExpressionOrString;
+  },
+]>;
+
+export class StrtokToArrayExpr extends FuncExpr {
+  static key = ExpressionKey.STRTOK_TO_ARRAY;
+
+  static availableArgs = new Set([
+    'this',
+    'expression',
+  ]);
+
+  static argOrder = [
+    'this',
+    'expression',
+  ];
+
+  declare args: StrtokToArrayExprArgs;
+
+  constructor (args: StrtokToArrayExprArgs = {}) {
     super(args);
   }
 

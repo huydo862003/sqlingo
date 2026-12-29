@@ -869,6 +869,7 @@ export enum ExpressionKey {
   STRIP_NULL_VALUE = 'stripNullValue',
   STRING = 'string',
   STRING_TO_ARRAY = 'stringToArray',
+  STRTOK_TO_ARRAY = 'strtokToArray',
   STRUCT = 'struct',
   STRUCT_EXTRACT = 'structExtract',
   STR_POSITION = 'strPosition',

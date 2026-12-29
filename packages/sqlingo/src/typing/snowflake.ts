@@ -18,7 +18,7 @@ import {
   ApproxTopKExpr, ApproxTopKEstimateExpr, ArrayExpr, ArrayAggExpr, ArrayAppendExpr,
   ArrayCompactExpr, ArrayConcatExpr, ArrayConstructCompactExpr, ArrayPrependExpr,
   ArrayRemoveExpr, ArraysZipExpr, ArrayUniqueAggExpr, ArrayUnionAggExpr, MapKeysExpr,
-  RegexpExtractAllExpr, SplitExpr, StringToArrayExpr, BitmapBitPositionExpr,
+  RegexpExtractAllExpr, SplitExpr, StringToArrayExpr, StrtokToArrayExpr, BitmapBitPositionExpr,
   BitmapBucketNumberExpr, BitmapCountExpr, FactorialExpr, GroupingIdExpr,
   Md5NumberLower64Expr, Md5NumberUpper64Expr, RandExpr, Seq8Expr, ZipfExpr,
   Base64DecodeBinaryExpr, BitmapConstructAggExpr, BitmapOrAggExpr, CompressExpr,
@@ -328,6 +328,7 @@ export class SnowflakeTyping {
       RegexpExtractAllExpr,
       SplitExpr,
       StringToArrayExpr,
+      StrtokToArrayExpr,
     ], {
       returns: DataTypeExprKind.ARRAY,
     });

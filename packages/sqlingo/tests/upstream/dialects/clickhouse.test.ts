@@ -2167,6 +2167,15 @@ LIFETIME(MIN 0 MAX 0)`,
         },
       },
     );
+    this.validateAll(
+      "date_trunc('WEEK', today())",
+      {
+        write: {
+          'clickhouse, version=23.8': "dateTrunc('week', today())",
+          'clickhouse, version=24.1': "dateTrunc('WEEK', today())",
+        },
+      },
+    );
   }
 
   testStringSplit () {

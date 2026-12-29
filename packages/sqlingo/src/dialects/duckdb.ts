@@ -60,6 +60,7 @@ import type {
   DateTruncExpr,
   SplitPartExpr,
   StrtokExpr,
+  StrtokToArrayExpr,
 
   ArrayUniqueAggExpr,
   CheckJsonExpr,
@@ -3008,6 +3009,17 @@ class DuckDBGenerator extends Generator {
         WHEN :string IS NULL OR :delimiter IS NULL OR :partIndex IS NULL THEN NULL
         ELSE :baseFunc
       END
+    `);
+  }
+
+  @cache
+  static get STRTOK_TO_ARRAY_TEMPLATE (): Expression {
+    return maybeParse(`
+      CASE WHEN :delimiter IS NULL THEN NULL
+      ELSE LIST_FILTER(
+          REGEXP_SPLIT_TO_ARRAY(:string, CASE WHEN :delimiter = '' THEN '.^' ELSE CONCAT('[', :escaped, ']') END),
+          x -> NOT x = ''
+      ) END
     `);
   }
 
@@ -7892,6 +7904,30 @@ FROM (
     }
 
     return this.functionFallbackSql(expression);
+  }
+
+  strtokToArraySql (expression: StrtokToArrayExpr): string {
+    const stringArg = expression.args.this as Expression;
+    const delimiterArg = (expression.args.expression as Expression | undefined) ?? LiteralExpr.string(' ');
+
+    const escaped = new RegexpReplaceExpr({
+      this: delimiterArg.copy(),
+      expression: LiteralExpr.string(String.raw`([\[\]^.\-*+?(){}|$\\])`),
+      replacement: LiteralExpr.string(String.raw`\\\1`),
+      modifiers: LiteralExpr.string('g'),
+    });
+
+    const result = replacePlaceholders(
+      (this._constructor as typeof DuckDBGenerator).STRTOK_TO_ARRAY_TEMPLATE.copy(),
+      [],
+      {
+        string: stringArg,
+        delimiter: delimiterArg,
+        escaped,
+      },
+    );
+
+    return this.sql(result);
   }
 
   approxQuantileSql (expression: ApproxQuantileExpr): string {

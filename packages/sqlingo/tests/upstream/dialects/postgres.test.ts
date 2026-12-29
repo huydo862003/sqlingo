@@ -117,6 +117,16 @@ class TestPostgres extends Validator {
     this.validateIdentity('SELECT INTERVAL \'2.5 MONTH\'');
     this.validateIdentity('SELECT INTERVAL \'-10.75 MINUTE\'');
     this.validateIdentity('SELECT INTERVAL \'0.123456789 SECOND\'');
+    this.validateIdentity("SELECT date_col - INTERVAL '30' FROM t");
+    this.validateIdentity("SELECT date_col - INTERVAL '1' AS one_second_later");
+    this.validateIdentity(
+      "SELECT date_col - INTERVAL '30' DAY FROM t",
+      "SELECT date_col - INTERVAL '30 DAY' FROM t",
+    );
+    this.validateIdentity(
+      "SELECT date_col - INTERVAL '1' HOUR AS one_hour_later",
+      "SELECT date_col - INTERVAL '1 HOUR' AS one_hour_later",
+    );
     this.validateIdentity(
       'SELECT SUM(x) OVER (PARTITION BY y ORDER BY interval ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) - SUM(x) OVER (PARTITION BY y ORDER BY interval ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS total',
     );

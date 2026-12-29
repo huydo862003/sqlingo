@@ -1,10 +1,17 @@
 import {
-  describe, test,
+  describe, expect, test,
 } from 'vitest';
 import {
   CurrentSchemaExpr,
   TruncExpr, AnonymousExpr, DateTruncExpr,
 } from '../../../src/expressions';
+import {
+  UnsupportedError,
+  ErrorLevel,
+} from '../../../src/errors';
+import {
+  parseOne,
+} from '../../../src/index';
 import {
   Validator,
 } from './validator';
@@ -1106,6 +1113,49 @@ class TestExasol extends Validator {
       },
     );
   }
+  testUseToOpenSchema () {
+    this.validateAll(
+      'OPEN SCHEMA test',
+      {
+        read: { mysql: 'USE test' },
+        write: { exasol: 'OPEN SCHEMA test' },
+      },
+    );
+    this.validateIdentity('OPEN SCHEMA test');
+    this.validateAll(
+      'OPEN SCHEMA "my_database"',
+      {
+        read: { mysql: 'USE `my_database`' },
+        write: { exasol: 'OPEN SCHEMA "my_database"' },
+      },
+    );
+    // USE ROLE / USE WAREHOUSE have no Exasol equivalent — emit unsupported
+    expect(() => parseOne('USE ROLE admin', { read: 'snowflake' }).sql({
+      dialect: 'exasol',
+      unsupportedLevel: ErrorLevel.RAISE,
+    })).toThrow(UnsupportedError);
+  }
+
+  testShowTables () {
+    this.validateAll(
+      "SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = 'TEST'",
+      {
+        read: { mysql: 'SHOW TABLES FROM test' },
+        write: {
+          exasol: "SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = 'TEST'",
+        },
+      },
+    );
+    this.validateAll(
+      'SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = CURRENT_SCHEMA',
+      {
+        read: { mysql: 'SHOW TABLES' },
+        write: {
+          exasol: 'SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = CURRENT_SCHEMA',
+        },
+      },
+    );
+  }
 }
 
 const t = new TestExasol();
@@ -1128,4 +1178,6 @@ describe('TestExasol', () => {
   test('testExasolKeywords', () => t.testExasolKeywords());
   test('testJson', () => t.testJson());
   test('testGroupByAliasLocal', () => t.testGroupByAliasLocal());
+  test('testUseToOpenSchema', () => t.testUseToOpenSchema());
+  test('testShowTables', () => t.testShowTables());
 });

@@ -969,7 +969,6 @@ class HiveParser extends Parser {
 class HiveGenerator extends Generator {
   // port from _Dialect metaclass logic
   static SUPPORTS_DECODE_CASE = false;
-  static CONCAT_WS_COALESCE = true;
   // port from _Dialect metaclass logic
   static readonly SELECT_KINDS: string[] = [];
   // port from _Dialect metaclass logic
@@ -1841,6 +1840,7 @@ export class Hive extends Dialect {
   static ALIAS_POST_TABLESAMPLE = true;
   static IDENTIFIERS_CAN_START_WITH_DIGIT = true;
   static SUPPORTS_USER_DEFINED_TYPES = false;
+  static CONCAT_WS_COALESCE = true;
 
   static get EXPRESSION_METADATA () {
     return new Map(HiveTyping.EXPRESSION_METADATA);

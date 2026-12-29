@@ -48,6 +48,8 @@ class TestMySQL extends Validator {
     this.validateIdentity('ALTER TABLE t1 ADD COLUMN x INT, ALGORITHM=INPLACE, LOCK=EXCLUSIVE');
     this.validateIdentity('ALTER TABLE t ADD INDEX `i` (`c`)');
     this.validateIdentity('ALTER TABLE t ADD UNIQUE `i` (`c`)');
+    this.validateIdentity('ALTER TABLE t DROP PRIMARY KEY');
+    this.validateIdentity('ALTER TABLE t DROP COLUMN c, DROP PRIMARY KEY, DROP INDEX `i`');
     this.validateIdentity('ALTER TABLE test_table MODIFY COLUMN test_column LONGTEXT');
     this.validateIdentity('ALTER TABLE t AUTO_INCREMENT=3000000000');
     this.validateIdentity("ALTER TABLE t1 COMMENT='New table comment'");
@@ -59,6 +61,10 @@ class TestMySQL extends Validator {
     this.validateIdentity('ALTER TABLE t MODIFY COLUMN c INT FIRST');
     this.validateIdentity('ALTER TABLE t MODIFY COLUMN c INT AFTER d');
     this.validateIdentity('ALTER TABLE t MODIFY COLUMN c INT NOT NULL AFTER d');
+    this.validateIdentity(
+      'ALTER TABLE t MODIFY c INT NOT NULL',
+      'ALTER TABLE t MODIFY COLUMN c INT NOT NULL',
+    );
     this.validateIdentity('CREATE TABLE t (end_build YEAR(4))');
     this.validateIdentity("SELECT _BINARY 'hello' AS c1");
     this.validateIdentity('ALTER VIEW v AS SELECT a, b, c, d FROM foo');
@@ -691,6 +697,30 @@ class TestMySQL extends Validator {
     );
     this.validateIdentity(
       'CONVERT(\'a\' USING binary)', 'CAST(\'a\' AS CHAR CHARACTER SET binary)',
+    );
+    this.validateIdentity(
+      'CONVERT(`col` USING `utf8mb4`)',
+      'CAST(`col` AS CHAR CHARACTER SET utf8mb4)',
+    );
+    this.validateIdentity(
+      "SELECT CHAR(0xC3A9 USING `utf8mb4`)",
+      "SELECT CHAR(x'C3A9' USING utf8mb4)",
+    );
+    this.validateIdentity("SELECT CHAR(65 USING BINARY)");
+    this.validateIdentity(
+      "SELECT CHAR(65 USING `binary`)",
+      "SELECT CHAR(65 USING binary)",
+    );
+    this.validateIdentity(
+      "SELECT CONVERT(x USING `binary`)",
+      "SELECT CAST(x AS CHAR CHARACTER SET binary)",
+    );
+    this.validateIdentity(
+      "SELECT CONVERT(x USING `my charset`)",
+      "SELECT CAST(x AS CHAR CHARACTER SET `my charset`)",
+    );
+    this.validateIdentity(
+      "SELECT CHAR(65 USING `my charset`)",
     );
   }
 
@@ -1551,6 +1581,14 @@ COMMENT='\u5BA2\u6237\u8D26\u6237\u8868'`,
     expect(show.text('db')).toBe('db_name');
     expect(show.getArgKey('like')).toBeInstanceOf(LiteralExpr);
     expect(show.text('like')).toBe('%foo%');
+
+    show = this.validateIdentity('SHOW TABLES IN test', 'SHOW TABLES FROM test');
+    expect(show.name).toBe('TABLES');
+    expect(show.text('db')).toBe('test');
+
+    show = this.validateIdentity('SHOW FULL TABLES IN test', 'SHOW FULL TABLES FROM test');
+    expect(show.getArgKey('full')).toBeTruthy();
+    expect(show.text('db')).toBe('test');
   }
 
   testSetVariable () {

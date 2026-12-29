@@ -209,6 +209,11 @@ class TestBigQuery extends Validator {
     this.validateIdentity('BEGIN DECLARE y INT64', undefined, { checkCommandWarning: true });
     this.validateIdentity('LOOP SET x = x + 1', undefined, { checkCommandWarning: true });
     this.validateIdentity('REPEAT SET x = x + 1', undefined, { checkCommandWarning: true });
+    this.validateIdentity(
+      'ALTER TABLE foo DROP PRIMARY KEY IF EXISTS',
+      undefined,
+      { checkCommandWarning: true },
+    );
     this.validateIdentity('SELECT MAKE_INTERVAL(100, 11, 1, 12, 30, 10)');
     this.validateIdentity(
       'WHILE i < ARRAY_LENGTH(batches) DO SET x = batches[OFFSET(i)]',
