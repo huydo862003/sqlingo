@@ -26,6 +26,8 @@ import type {
   PreWhereExpr,
   CreateExpr,
   IsExpr,
+
+  DateTruncExpr,
 } from '../expressions';
 import {
   InExpr,
@@ -61,7 +63,6 @@ import {
   DateAddExpr,
   DateDiffExpr,
   TimestampTruncExpr,
-  DateTruncExpr,
   ArrayContainsExpr,
   TimeToStrExpr,
   TsOrDsToTimestampExpr,

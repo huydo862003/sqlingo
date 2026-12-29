@@ -89,7 +89,7 @@ import {
   type SelectExprArgs,
   null_,
   UseExpr,
-  ShowExpr,
+  type ShowExpr,
   select,
   column,
   table_,
@@ -733,8 +733,15 @@ class ExasolParser extends Parser {
 
   // https://docs.exasol.com/db/latest/sql/open_schema.htm
   parseStatement (): Expression | undefined {
-    if (this.matchTextSeq('OPEN', 'SCHEMA')) {
-      return new UseExpr({ this: this.parseTable({ schema: false }) });
+    if (this.matchTextSeq([
+      'OPEN',
+      'SCHEMA',
+    ])) {
+      return new UseExpr({
+        this: this.parseTable({
+          schema: false,
+        }),
+      });
     }
 
     return super.parseStatement();
@@ -1707,9 +1714,15 @@ class ExasolGenerator extends Generator {
       const schemaFilter = dbName
         ? LiteralExpr.string(dbName.toUpperCase())
         : new CurrentSchemaExpr({});
-      const selectExpr = select(column({ col: 'TABLE_NAME' }))
-        .from(table_('EXA_ALL_TABLES', { db: 'SYS' }))
-        .where(column({ col: 'TABLE_SCHEMA' }).eq(schemaFilter));
+      const selectExpr = select(column({
+        col: 'TABLE_NAME',
+      }))
+        .from(table_('EXA_ALL_TABLES', {
+          db: 'SYS',
+        }))
+        .where(column({
+          col: 'TABLE_SCHEMA',
+        }).eq(schemaFilter));
 
       return this.sql(selectExpr);
     }

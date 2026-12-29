@@ -21,6 +21,8 @@ import type {
   PropertiesExpr,
 
   RenameColumnExpr,
+
+  IdentifierExpr,
 } from '../expressions';
 import {
   AlterIndexExpr, AutoIncrementPropertyExpr, ColumnDefExpr, ColumnExpr, ModifyColumnExpr, PartitionExpr, PartitionListExpr, PartitionRangeExpr, SchemaCommentPropertyExpr,
@@ -124,7 +126,6 @@ import {
   DateStrToDateExpr,
   ParenExpr,
   func,
-  IdentifierExpr,
   SAFE_IDENTIFIER_RE,
   DropPrimaryKeyExpr,
 } from '../expressions';

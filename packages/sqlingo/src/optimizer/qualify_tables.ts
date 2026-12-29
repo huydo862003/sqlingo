@@ -1,7 +1,9 @@
 // https://github.com/tobymao/sqlglot/blob/main/sqlglot/optimizer/qualify_tables.py
 
-import {
+import type {
   ColumnDefExpr,
+} from '../expressions';
+import {
   Expression,
   FromExpr,
   FuncExpr,

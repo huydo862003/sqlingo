@@ -144,7 +144,6 @@ import {
   DayOfWeekIsoExpr,
   DaynameExpr,
   LevenshteinExpr,
-  ListExpr,
   ArrayCompactExpr,
   ExplodeExpr,
   GetExtractExpr,
@@ -4310,7 +4309,11 @@ class SnowflakeGenerator extends Generator {
       return this.func('ARRAY_DISTINCT', [expression.args.this]);
     }
 
-    return this.func('ARRAY_DISTINCT', [new ArrayCompactExpr({ this: expression.args.this })]);
+    return this.func('ARRAY_DISTINCT', [
+      new ArrayCompactExpr({
+        this: expression.args.this,
+      }),
+    ]);
   }
 
   arrayToStringSql (expression: ArrayToStringExpr): string {

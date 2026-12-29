@@ -593,6 +593,7 @@ function unpivotTarget (expr: Expression): Expression {
   if (expr instanceof TupleExpr) {
     expr.setArgKey('expressions', (expr.args.expressions || []).map((e) => unpivotTarget(e as Expression)));
   }
+
   return expr;
 }
 
@@ -13440,7 +13441,10 @@ export class Parser {
       nested = undefined;
     }
 
-    const formatJson = this.matchTextSeq(['FORMAT', 'JSON']) || undefined;
+    const formatJson = this.matchTextSeq([
+      'FORMAT',
+      'JSON',
+    ]) || undefined;
     const path = (this.matchTextSeq('PATH') || undefined) && this.parseString();
     const nestedSchema = nested && this.parseJsonSchema();
 
