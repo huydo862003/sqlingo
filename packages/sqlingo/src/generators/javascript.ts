@@ -1,6 +1,9 @@
 import {
   Dialect,
 } from '../dialects/dialect';
+import type {
+  Expression,
+} from '../expressions';
 import {
   AddExpr,
   AliasExpr,
@@ -17,7 +20,6 @@ import {
   DivExpr,
   DotExpr,
   EqExpr,
-  Expression,
   ExtractExpr,
   FuncExpr,
   InExpr,

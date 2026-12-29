@@ -10,10 +10,9 @@ import {
   type TableExpr,
 } from '../expressions';
 import {
-  JavascriptGenerator,
   JavascriptDialect,
 } from '../generators/javascript';
-import {
+import type {
   Generator,
 } from '../generator';
 import type {
