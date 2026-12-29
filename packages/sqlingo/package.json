@@ -2,8 +2,8 @@
 	"$schema": "https://json.schemastore.org/package.json",
 	"name": "sqlingo",
 	"sqlglot": {
-		"commit": "64d385f3664915e66cb5a82943b838041ae415ba",
-		"version": "30.5.0",
+		"commit": "dcf9ed58303bf320f3e3498618bd95639037efde",
+		"version": "30.6.0",
 		"url": "https://github.com/tobymao/sqlglot"
 	},
 	"version": "0.16.2",
