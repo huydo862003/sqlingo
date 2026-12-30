@@ -25,6 +25,16 @@
   - fix(mysql): accept quoted charset in USING; full MODIFY COLUMN support
   - refactor: map duckdb LIST to ArrayAgg; add fromStr constructor for datatypes
 
+
+## 0.16.3
+
+### Patch Changes
+
+- 86761ef: Port upstream sqlglot 30.6.0:
+  
+  - fix(postgres): support dotted (schema-qualified) function names in `CREATE TRIGGER ... EXECUTE FUNCTION` DDL
+  - refactor(executor): extract JavaScript code generator into `src/generators/javascript.ts`
+
 ## 0.16.2
 
 ### Patch Changes
