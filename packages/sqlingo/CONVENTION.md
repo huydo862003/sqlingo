@@ -134,3 +134,18 @@ this._constructor.DIALECT_NAME.toLowerCase()
 ```
 
 **Serde** (`dump`/`load`) — built-in expression classes declare their own `static key`, so `dump` stores `_constructor.key` and `load` looks up by key. Custom expressions that inherit rather than declare their own `key` fall back to `constructor.name` (kept stable by `keepNames: true` in tsup).
+
+**`FuncExpr` subclasses** — `FuncExpr.sqlNames()` falls back to deriving the SQL name from the class name when `static _sqlNames` is not declared. This fallback is safe for built-in classes (the library uses `keepNames: true`) but breaks for consumer-defined `FuncExpr` subclasses in minified builds. Consumer code that extends `FuncExpr` must always declare `static _sqlNames`:
+
+```ts
+// Wrong — minification renames the class, breaking sqlNames()
+class MyFuncExpr extends FuncExpr {
+  static { this.register(); }
+}
+
+// Correct — explicit declaration is minification-safe
+class MyFuncExpr extends FuncExpr {
+  static _sqlNames = ['MY_FUNC'];
+  static { this.register(); }
+}
+```

@@ -174,7 +174,9 @@ function _load (payload: Record<string, unknown>, expressions: Record<string, ty
   // Key-based lookup (minification-safe for built-in expressions with a declared .key);
   // name-based fallback for custom expressions that inherit rather than declare .key.
   const ExprClass = (
-    Object.values(expressions).find((v): v is typeof Expression => typeof v === 'function' && Object.prototype.hasOwnProperty.call(v, 'key') && (v as any).key === className)
+    Object.values(expressions).find((v): v is typeof Expression => typeof v === 'function' && Object.prototype.hasOwnProperty.call(v, 'key') && (v as typeof Expression & {
+      key: string;
+    }).key === className)
     ?? expressions[className as keyof typeof expressions]
   );
 
