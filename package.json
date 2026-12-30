@@ -13,7 +13,7 @@
 	"devDependencies": {
 		"@changesets/cli": "^3.1.0",
 		"@hdnax/nuclint": "^0.18.1",
-		"eslint": "^10.14.0",
+		"eslint": "^10.17.0",
 		"eslint-plugin-unicorn": "^74.0.0",
 		"eslint-plugin-vue": "^10.13.0",
 		"jiti": "2.7.0",
