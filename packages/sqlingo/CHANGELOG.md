@@ -1,5 +1,11 @@
 # sqlingo
 
+## 0.17.1
+
+### Patch Changes
+
+- 2776bb6: Port incomplete changes from version 30.7.0
+
 ## 0.17.0
 
 ### Minor Changes
