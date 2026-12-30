@@ -8749,7 +8749,7 @@ export class Generator {
     // Check if the current expression is in the unsupported list for the dialect
     if (this._constructor.RESPECT_IGNORE_NULLS_UNSUPPORTED_EXPRESSIONS.some((cls) => thisExpr instanceof cls)) {
       this.unsupported(
-        `RESPECT/IGNORE NULLS is not supported for ${thisExpr?._constructor.key} in ${this.dialect.constructor.name}`,
+        `RESPECT/IGNORE NULLS is not supported for ${thisExpr?._constructor.key} in ${this.dialect._constructor.DIALECT_NAME}`,
       );
 
       return this.sql(thisExpr);

@@ -93,7 +93,7 @@ export class JavascriptExecutor {
           contexts.set(node, this.setOperation(node, context));
         } else {
 
-          throw new Error(`NotImplementedError: ${(node as any).constructor.name}`);
+          throw new Error(`NotImplementedError: ${(node as Expression)._constructor.key}`);
         }
 
         finished.add(node);

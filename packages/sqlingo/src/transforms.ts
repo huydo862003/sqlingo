@@ -146,13 +146,13 @@ export function preprocess (
         if (currentExpr instanceof FuncExpr) {
           return this.functionFallbackSql(currentExpr);
         }
-        throw new Error(`Expression type ${currentExpr.constructor.name} requires a _sql method to be transformed.`);
+        throw new Error(`Expression type ${currentExpr._constructor.key} requires a _sql method to be transformed.`);
       }
 
       return transformHandler.call(this, currentExpr);
     }
 
-    throw new Error(`Unsupported expression type ${currentExpr.constructor.name}.`);
+    throw new Error(`Unsupported expression type ${currentExpr._constructor.key}.`);
   };
 }
 

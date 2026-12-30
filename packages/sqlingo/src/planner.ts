@@ -449,8 +449,14 @@ export class Step {
   /**
    * Property-like getter for the class name
    */
+  static key = 'step';
+
   get typeName (): string {
-    return this.constructor.name;
+    const ctor = this.constructor as typeof Step & {
+      stepKey?: string;
+    };
+
+    return ctor.stepKey ?? ctor.key;
   }
 
   /**
@@ -474,6 +480,8 @@ export class Step {
  * Represents a leaf-level operation that reads from a table, subquery, or CTE
  */
 export class Scan extends Step {
+  static key = 'scan';
+
   public source: ExpressionOrString | undefined = undefined;
 
   static fromExpression (
@@ -518,6 +526,8 @@ export class Scan extends Step {
  * Represents a join operation between a source step and one or more join targets
  */
 export class Join extends Step {
+  static key = 'join';
+
   public sourceName: string | undefined = undefined;
   public joins: Record<string, {
     side: string | undefined;
@@ -579,6 +589,8 @@ export class Join extends Step {
  * Represents an aggregation step (GROUP BY / HAVING)
  */
 export class Aggregate extends Step {
+  static key = 'aggregate';
+
   public aggregations: Expression[] = [];
   public operands: Expression[] = [];
   public group: Record<string, Expression> = {};
@@ -622,6 +634,8 @@ export class Aggregate extends Step {
  * Represents an ordering step (ORDER BY)
  */
 export class Sort extends Step {
+  static stepKey = 'sort';
+
   public key: Expression[] = [];
 
   constructor () {
@@ -643,6 +657,8 @@ export class Sort extends Step {
  * Represents set operations like UNION, INTERSECT, and EXCEPT
  */
 export class SetOperation extends Step {
+  static key = 'setOperation';
+
   public op: typeof SetOperationExpr; // Constructor for the specific SetOperation type
   public left: string | undefined;
   public right: string | undefined;
@@ -715,6 +731,6 @@ export class SetOperation extends Step {
   }
 
   get typeName (): string {
-    return this.op.name;
+    return this.op.key;
   }
 }

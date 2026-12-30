@@ -320,7 +320,7 @@ export class Expression implements
 
       return typeof inner === 'number' ? -inner : inner === undefined ? undefined : -Number(inner);
     }
-    throw new Error(`${this.constructor.name} cannot be converted to a JavaScript value.`);
+    throw new Error(`${this._constructor.key} cannot be converted to a JavaScript value.`);
   }
 
   /**
@@ -1166,7 +1166,7 @@ export class Expression implements
 
   assertIs<T extends Expression>(type: new (args: any) => T): T {
     if (!(this instanceof type)) {
-      throw new Error(`${this.constructor.name} is not ${type.name}.`);
+      throw new Error(`${this._constructor.key} is not ${type.name}.`);
     }
 
     return this as T;
@@ -1190,7 +1190,7 @@ export class Expression implements
       const v = this.getArgKey(key);
 
       if (v === undefined || (Array.isArray(v) && v.length === 0)) {
-        errors.push(`Required keyword: '${key}' missing for ${this.constructor.name}`);
+        errors.push(`Required keyword: '${key}' missing for ${this._constructor.key}`);
       }
     }
 
@@ -35850,7 +35850,7 @@ function _toS (node: unknown, verbose = false, level = 0, reprStr = false): stri
       ]) => `${k}=${_toS(v, verbose, level + 1, isReprStr)}`)
       .join(delim);
 
-    return `${node.constructor.name}(${indent}${items})`;
+    return `${node._constructor.key}(${indent}${items})`;
   }
 
   if (Array.isArray(node)) {
