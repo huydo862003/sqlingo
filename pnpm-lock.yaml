@@ -228,8 +228,8 @@ importers:
   homepage:
     dependencies:
       '@dbml/parse':
-        specifier: ^12.0.0
-        version: 12.0.0
+        specifier: ^13.1.1
+        version: 13.1.1
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
@@ -424,8 +424,8 @@ packages:
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
 
-  '@dbml/parse@12.0.0':
-    resolution: {integrity: sha512-XE6dF0qQwSwcVmQAXG9fAvrbUBG5aHhaHGfThIauYX4IRbJfeFYbfDZv4EIwEEmAH3GpmimD/GUu7xSj9RvRfQ==}
+  '@dbml/parse@13.1.1':
+    resolution: {integrity: sha512-2ANbK7tZwnccKqkm16msYGoVVQpjxeURBEUy09YoUgLa15oym8DFvAUHth6d+/FgP5S1EQOopUxR4UyfvjxqnA==}
     engines: {node: '>=18'}
 
   '@dual-bundle/import-meta-resolve@4.2.1':
@@ -3901,7 +3901,7 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.0
 
-  '@dbml/parse@12.0.0':
+  '@dbml/parse@13.1.1':
     dependencies:
       lodash-es: 4.18.1
       luxon: 3.7.2
