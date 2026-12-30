@@ -26,7 +26,7 @@
   "devDependencies": {
     "typerighter": "^0.76.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.3",
     "@unhead/vue": "^3.4.3",
     "@vitejs/plugin-vue": "^6.1.2",
