@@ -83,6 +83,7 @@ import type {
   DistanceExpr,
   DistributeExpr,
   DropPartitionExpr,
+  DropPrimaryKeyExpr,
   EscapeExpr,
   ExistsExpr,
   ExecuteSqlExpr,
@@ -3728,6 +3729,10 @@ export class Generator {
     return `DROP${temporary}${materialized}${iceberg} ${kindStr}${concurrentlySql}${existsSql}${thisStr}${onCluster}${expressions}${cascade}${restrict}${constraints}${purge}${sync}`;
   }
 
+  dropPrimaryKeySql (_expression: DropPrimaryKeyExpr): string {
+    return 'DROP PRIMARY KEY';
+  }
+
   setOperation (expression: SetOperationExpr): string {
     const opType = expression._constructor;
     const opName = opType.key.toUpperCase();
@@ -3974,7 +3979,7 @@ export class Generator {
       || this._constructor.RESERVED_KEYWORDS.has(lower)
       || (!this.dialect._constructor.IDENTIFIERS_CAN_START_WITH_DIGIT && /^\d/.test(text))
     ) {
-      text = `${this.identifierStart}${text}${this.identifierEnd}`;
+      text = `${this.identifierStart}${this.replaceLineBreaks(text)}${this.identifierEnd}`;
     }
 
     return text;
@@ -5968,6 +5973,7 @@ export class Generator {
         } else {
           alias.setArgKey('columns', [offset]);
         }
+        expression.setArgKey('offset', undefined);
       }
     }
 
@@ -6295,7 +6301,11 @@ export class Generator {
       }));
     }
 
-    if (!this.dialect._constructor.CONCAT_COALESCE && expression.args.coalesce) {
+    const concatCoalesce = expression instanceof ConcatWsExpr
+      ? this.dialect._constructor.CONCAT_WS_COALESCE
+      : this.dialect._constructor.CONCAT_COALESCE;
+
+    if (!concatCoalesce && expression.args.coalesce) {
       const wrapWithCoalesce = (e: Expression): Expression => {
         if (!e.type) {
           e = annotateTypes(e, {
@@ -6343,8 +6353,8 @@ export class Generator {
   }
 
   concatWsSql (expression: ConcatWsExpr): string {
-    if (this.dialect._constructor.CONCAT_COALESCE && !expression.args.coalesce) {
-      // Dialect's CONCAT_WS function coalesces NULLs to empty strings, but the expression does not
+    if (this.dialect._constructor.CONCAT_WS_COALESCE && !expression.args.coalesce) {
+      // Dialect's CONCAT_WS function skips NULL args, but the expression does not
       // Wrap the entire call in a CASE expression that returns NULL if any input IS NULL
       const allArgs = expression.args.expressions || [];
 
@@ -6589,9 +6599,10 @@ export class Generator {
     const kind = this.sql(expression, 'kind');
     const kindStr = kind ? ` ${kind}` : '';
 
+    const formatJson = expression.args.formatJson ? ' FORMAT JSON' : '';
     const ordinality = expression.args.ordinality ? ' FOR ORDINALITY' : '';
 
-    return `${thisStr}${kindStr}${pathStr}${ordinality}`;
+    return `${thisStr}${kindStr}${formatJson}${pathStr}${ordinality}`;
   }
 
   jsonSchemaSql (expression: JsonSchemaExpr): string {

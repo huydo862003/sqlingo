@@ -2495,6 +2495,7 @@ export class TSQL extends Dialect {
   static LOG_BASE_FIRST = false;
   static TYPED_DIVISION = true;
   static CONCAT_COALESCE = true;
+  static CONCAT_WS_COALESCE = true;
 
   @cache
   static get NORMALIZATION_STRATEGY () {

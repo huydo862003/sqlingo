@@ -98,7 +98,7 @@ export function buildAsCast (toType: string) {
   return (args: Expression[]): CastExpr => {
     return new CastExpr({
       this: seqGet(args, 0),
-      to: DataTypeExpr.build(toType),
+      to: DataTypeExpr.fromStr(toType),
     });
   };
 }

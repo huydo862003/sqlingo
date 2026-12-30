@@ -112,6 +112,7 @@ import {
   Sha2DigestExpr,
   Sha1DigestExpr,
   ShaExpr,
+  SubstringExpr,
   XorExpr,
   TruncExpr,
   WithinGroupExpr,
@@ -1404,6 +1405,10 @@ class PrestoGenerator extends Generator {
         Sha2DigestExpr,
         sha2DigestSql,
       ],
+      [
+        SubstringExpr,
+        renameFunc('SUBSTR'),
+      ],
     ]);
   }
 
@@ -1802,6 +1807,7 @@ export class Presto extends Dialect {
   static LOG_BASE_FIRST: boolean | undefined = undefined;
   static SUPPORTS_VALUES_DEFAULT = false;
   static LEAST_GREATEST_IGNORES_NULLS = false;
+  static UUID_IS_STRING_TYPE = false;
 
   @cache
   static get TIME_MAPPING () {

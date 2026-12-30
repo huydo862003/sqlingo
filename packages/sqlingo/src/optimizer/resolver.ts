@@ -20,6 +20,8 @@ import {
   toIdentifier,
   UnnestExpr,
   ValuesExpr,
+  LateralExpr,
+  ExplodeExpr,
   QueryTransformExpr,
   isType,
 } from '../expressions';
@@ -257,10 +259,22 @@ export class Resolver {
       return this.getSourceColumnsCache.get(name, onlyVisible) ?? [];
     }
 
-    const source = this.scope.sources.get(name);
+    let source = this.scope.sources.get(name);
 
     if (!source) {
       throw new OptimizeError(`Unknown table: ${name}`);
+    }
+
+    // A pivoted CTE reference is stored as an exp.Table in the scope sources (see
+    // _traverse_tables in scope.py), but the underlying CTE Scope still holds the
+    // column information we need to resolve pre-pivot columns.
+    if (
+      source instanceof TableExpr
+      && !source.args.db
+      && source.args.pivots
+      && this.scope.cteSources.has(source.name)
+    ) {
+      source = this.scope.cteSources.get(source.name) as Scope;
     }
 
     let columns: string[] = [];
@@ -272,33 +286,35 @@ export class Resolver {
     } else if (source instanceof Scope) {
       const sourceExpr = source.expression;
 
-      if (sourceExpr instanceof ValuesExpr || sourceExpr instanceof UnnestExpr) {
+      if (sourceExpr instanceof ValuesExpr || sourceExpr instanceof UnnestExpr || sourceExpr instanceof LateralExpr) {
         columns = sourceExpr.namedSelects;
 
         if (this.dialect._constructor.UNNEST_COLUMN_ONLY && sourceExpr instanceof UnnestExpr) {
-          const unnest = sourceExpr;
-
-          if (!unnest.type || isType(unnest.type, DataTypeExprKind.UNKNOWN)) {
-            const unnestExpressions = unnest.args.expressions;
+          if (!sourceExpr.type || isType(sourceExpr.type, DataTypeExprKind.UNKNOWN)) {
+            const unnestExpressions = sourceExpr.args.expressions;
             const unnestExpr = seqGet(unnestExpressions ?? [], 0);
 
             if (unnestExpr instanceof ColumnExpr && this.scope.parent) {
-              const colType = this.getUnnestColumnType(unnestExpr);
+              const colType = this.getUnnestColumnType(unnestExpr, this.scope.parent);
 
               if (colType?.isType(DataTypeExprKind.ARRAY)) {
                 const elementTypes = colType.args.expressions;
 
-                unnest.type = elementTypes && 0 < elementTypes.length ? elementTypes[0].copy() : colType.copy();
+                sourceExpr.type = elementTypes && 0 < elementTypes.length ? elementTypes[0].copy() : colType.copy();
+              } else if (colType) {
+                sourceExpr.type = colType.copy();
               }
             }
           }
 
-          if (unnest.isType(DataTypeExprKind.STRUCT)) {
-            for (const field of (unnest.type instanceof Expression ? unnest.type.args.expressions : undefined) || []) {
-              if (isInstanceOf(field, Expression)) {
-                columns.push(field.name);
-              }
-            }
+          columns.push(...this.structFieldNames(sourceExpr.type as Expression | undefined));
+        } else if (sourceExpr instanceof LateralExpr && sourceExpr.args.this instanceof ExplodeExpr) {
+          const explodeCol = sourceExpr.args.this.args.this;
+
+          if (explodeCol instanceof ColumnExpr && source.parent) {
+            const colType = this.getUnnestColumnType(explodeCol, source.parent);
+
+            columns.push(...this.structFieldNames(colType));
           }
         }
       } else if (sourceExpr instanceof SetOperationExpr) {
@@ -502,13 +518,19 @@ export class Resolver {
     return unambiguousColumns;
   }
 
-  private getUnnestColumnType (column: ColumnExpr): DataTypeExpr | undefined {
-    const scope = this.scope.parent;
+  private structFieldNames (colType: DataTypeExpr | DataTypeExprKind | Expression | undefined): string[] {
+    let type = colType instanceof Expression ? colType : undefined;
 
-    if (!scope) {
-      return undefined;
+    if (type?.isType(DataTypeExprKind.ARRAY)) {
+      type = seqGet((type.args.expressions ?? []) as Expression[], 0) as Expression | undefined;
     }
 
+    return type?.isType(DataTypeExprKind.STRUCT)
+      ? (type.args.expressions as Expression[] | undefined ?? []).map((k) => k.name)
+      : [];
+  }
+
+  private getUnnestColumnType (column: ColumnExpr, scope: Scope): DataTypeExpr | undefined {
     let tableName: string | undefined;
 
     if (column.table) {

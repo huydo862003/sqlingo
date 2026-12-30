@@ -21,6 +21,8 @@ import type {
   PropertiesExpr,
 
   RenameColumnExpr,
+
+  IdentifierExpr,
 } from '../expressions';
 import {
   AlterIndexExpr, AutoIncrementPropertyExpr, ColumnDefExpr, ColumnExpr, ModifyColumnExpr, PartitionExpr, PartitionListExpr, PartitionRangeExpr, SchemaCommentPropertyExpr,
@@ -124,6 +126,8 @@ import {
   DateStrToDateExpr,
   ParenExpr,
   func,
+  SAFE_IDENTIFIER_RE,
+  DropPrimaryKeyExpr,
 } from '../expressions';
 import {
   type ExpressionMetadata,
@@ -1233,9 +1237,17 @@ class MySQLParser extends Parser {
       targetId = this.parseIdVar();
     }
 
-    const log = this.matchTextSeq(['IN'])
-      ? this.parseString()
-      : undefined;
+    let log: Expression | undefined = undefined;
+    const logIndex = this.index;
+
+    if (this.matchTextSeq(['IN'])) {
+      log = this.parseString() || undefined;
+
+      if (!log) {
+        this.retreat(logIndex);
+      }
+    }
+
     let position: Expression | undefined = undefined;
     let db: Expression | undefined = undefined;
 
@@ -1243,7 +1255,7 @@ class MySQLParser extends Parser {
       position = this.matchTextSeq(['FROM'])
         ? this.parseNumber()
         : undefined;
-    } else if (this.match(TokenType.FROM)) {
+    } else if (this.match(TokenType.FROM) || this.matchTextSeq(['IN'])) {
       db = this.parseIdVar();
     } else if (this.match(TokenType.DOT)) {
       db = targetId;
@@ -1393,6 +1405,24 @@ class MySQLParser extends Parser {
     });
   }
 
+  override parseCharsetName (): Expression | undefined {
+    const identifier = this.parseIdentifier() as IdentifierExpr | undefined;
+
+    if (identifier) {
+      const name = identifier.name;
+
+      return SAFE_IDENTIFIER_RE.test(name)
+        ? this.expression(VarExpr, {
+          this: name,
+        })
+        : identifier;
+    }
+
+    return this.parseVar({
+      tokens: new Set([TokenType.BINARY]),
+    }) || undefined;
+  }
+
   /**
    * Overrides core type parsing to handle MySQL's unique 'BINARY' modifier
    * which can act as a cast without parentheses
@@ -1444,6 +1474,14 @@ class MySQLParser extends Parser {
       this: index,
       visible: visible,
     });
+  }
+
+  override parseAlterDropAction (): Expression | undefined {
+    if (this.matchPair(TokenType.DROP, TokenType.PRIMARY_KEY)) {
+      return this.expression(DropPrimaryKeyExpr, {});
+    }
+
+    return super.parseAlterDropAction();
   }
 
   override parseAlterTableRename (): AlterRenameExpr | RenameColumnExpr | RenameIndexExpr | undefined {

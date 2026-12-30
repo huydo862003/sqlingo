@@ -1,10 +1,17 @@
 import {
-  describe, test,
+  describe, expect, test,
 } from 'vitest';
 import {
   CurrentSchemaExpr,
   TruncExpr, AnonymousExpr, DateTruncExpr,
 } from '../../../src/expressions';
+import {
+  UnsupportedError,
+  ErrorLevel,
+} from '../../../src/errors';
+import {
+  parseOne,
+} from '../../../src/index';
 import {
   Validator,
 } from './validator';
@@ -1075,6 +1082,80 @@ class TestExasol extends Validator {
     //   "SELECT JSON_EXTRACT('{\"firstname\" : \"Ann\", \"surname\" : \"Smith\", \"age\" : 29}', '$.firstname', '$.surname', '$.age') EMITS (firstname VARCHAR(100), surname VARCHAR(100), age INT)",
     // );
   }
+
+  testGroupByAliasLocal () {
+    this.validateAll(
+      'SELECT city, COUNT(*) AS cnt FROM t GROUP BY LOCAL.cnt',
+      {
+        read: { mysql: 'SELECT city, COUNT(*) AS cnt FROM t GROUP BY cnt' },
+        write: { exasol: 'SELECT city, COUNT(*) AS cnt FROM t GROUP BY LOCAL.cnt' },
+      },
+    );
+    this.validateAll(
+      'SELECT YEAR(TO_DATE(a_date)) AS a_year FROM t GROUP BY LOCAL.a_year',
+      {
+        read: { mysql: 'SELECT YEAR(a_date) AS a_year FROM t GROUP BY a_year' },
+        write: { exasol: 'SELECT YEAR(TO_DATE(a_date)) AS a_year FROM t GROUP BY LOCAL.a_year' },
+      },
+    );
+    this.validateAll(
+      'SELECT city, COUNT(*) FROM t GROUP BY city',
+      {
+        read: { mysql: 'SELECT city, COUNT(*) FROM t GROUP BY city' },
+        write: { exasol: 'SELECT city, COUNT(*) FROM t GROUP BY city' },
+      },
+    );
+    this.validateAll(
+      'SELECT COUNT(*) AS cnt FROM t HAVING LOCAL.cnt > 1',
+      {
+        read: { mysql: 'SELECT COUNT(*) AS cnt FROM t HAVING cnt > 1' },
+        write: { exasol: 'SELECT COUNT(*) AS cnt FROM t HAVING LOCAL.cnt > 1' },
+      },
+    );
+  }
+  testUseToOpenSchema () {
+    this.validateAll(
+      'OPEN SCHEMA test',
+      {
+        read: { mysql: 'USE test' },
+        write: { exasol: 'OPEN SCHEMA test' },
+      },
+    );
+    this.validateIdentity('OPEN SCHEMA test');
+    this.validateAll(
+      'OPEN SCHEMA "my_database"',
+      {
+        read: { mysql: 'USE `my_database`' },
+        write: { exasol: 'OPEN SCHEMA "my_database"' },
+      },
+    );
+    // USE ROLE / USE WAREHOUSE have no Exasol equivalent — emit unsupported
+    expect(() => parseOne('USE ROLE admin', { read: 'snowflake' }).sql({
+      dialect: 'exasol',
+      unsupportedLevel: ErrorLevel.RAISE,
+    })).toThrow(UnsupportedError);
+  }
+
+  testShowTables () {
+    this.validateAll(
+      "SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = 'TEST'",
+      {
+        read: { mysql: 'SHOW TABLES FROM test' },
+        write: {
+          exasol: "SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = 'TEST'",
+        },
+      },
+    );
+    this.validateAll(
+      'SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = CURRENT_SCHEMA',
+      {
+        read: { mysql: 'SHOW TABLES' },
+        write: {
+          exasol: 'SELECT TABLE_NAME FROM SYS.EXA_ALL_TABLES WHERE TABLE_SCHEMA = CURRENT_SCHEMA',
+        },
+      },
+    );
+  }
 }
 
 const t = new TestExasol();
@@ -1096,4 +1177,7 @@ describe('TestExasol', () => {
   test('testGroupByAll', () => t.testGroupByAll());
   test('testExasolKeywords', () => t.testExasolKeywords());
   test('testJson', () => t.testJson());
+  test('testGroupByAliasLocal', () => t.testGroupByAliasLocal());
+  test('testUseToOpenSchema', () => t.testUseToOpenSchema());
+  test('testShowTables', () => t.testShowTables());
 });

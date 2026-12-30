@@ -653,6 +653,9 @@ FROM JSON_TABLE(res, '$.info[*]' COLUMNS(
     );
     this.validateIdentity('CONVERT(\'foo\', \'dst\')');
     this.validateIdentity('CONVERT(\'foo\', \'dst\', \'src\')');
+    this.validateIdentity(
+      "SELECT * FROM JSON_TABLE(my_doc, '$.data[*]' COLUMNS(NAME VARCHAR2(200) PATH '$.name', DATA CLOB FORMAT JSON PATH '$.data')) j",
+    );
   }
 
   testConnectBy () {
@@ -841,7 +844,7 @@ CONNECT BY PRIOR employee_id = manager_id AND LEVEL <= 4`;
       'TRUNC(SYSDATE, \'YEAR\')',
       {
         write: {
-          clickhouse: 'DATE_TRUNC(\'YEAR\', CURRENT_TIMESTAMP())',
+          clickhouse: 'dateTrunc(\'YEAR\', CURRENT_TIMESTAMP())',
           oracle: 'TRUNC(SYSDATE, \'YEAR\')',
         },
       },
@@ -1082,6 +1085,15 @@ CONNECT BY PRIOR employee_id = manager_id AND LEVEL <= 4`;
       { checkCommandWarning: true },
     );
   }
+
+  testListagg () {
+    this.validateIdentity(
+      "SELECT LISTAGG(last_name, '; ' ON OVERFLOW TRUNCATE '...' WITH COUNT) WITHIN GROUP (ORDER BY hire_date) FROM employees",
+    );
+    this.validateIdentity(
+      "SELECT LISTAGG(last_name, '; ' ON OVERFLOW ERROR) WITHIN GROUP (ORDER BY hire_date) FROM employees",
+    );
+  }
 }
 
 const t = new TestOracle();
@@ -1111,4 +1123,5 @@ describe('TestOracle', () => {
   test('testPseudocolumns', () => t.testPseudocolumns());
   test('testFullProcedure', () => t.testFullProcedure());
   test('testCreateTrigger', () => t.testCreateTrigger());
+  test('testListagg', () => t.testListagg());
 });

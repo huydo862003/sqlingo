@@ -527,7 +527,7 @@ class TestSnowflake extends Validator {
     this.validateIdentity('SELECT {* EXCLUDE (col1)} FROM my_table');
     this.validateIdentity('SELECT {* EXCLUDE (col1, col2)} FROM my_table');
     this.validateIdentity('SELECT a, b, COUNT(*) FROM x GROUP BY ALL LIMIT 100');
-    this.validateIdentity('STRTOK_TO_ARRAY(\'a b c\')');
+    this.validateIdentity('STRTOK_TO_ARRAY(\'a b c\')', 'STRTOK_TO_ARRAY(\'a b c\', \' \')');
     this.validateIdentity('STRTOK_TO_ARRAY(\'a.b.c\', \'.\')');
     this.validateIdentity('GET(a, b)');
     this.validateIdentity('INSERT INTO test VALUES (x\'48FAF43B0AFCEF9B63EE3A93EE2AC2\')');
@@ -764,6 +764,24 @@ class TestSnowflake extends Validator {
       {
         write: {
           duckdb: 'SELECT LIST(DISTINCT col) FILTER(WHERE NOT col IS NULL) OVER (PARTITION BY grp) FROM t',
+        },
+      },
+    );
+    this.validateAll(
+      'SELECT ARRAY_AGG(col) FROM t',
+      {
+        write: {
+          snowflake: 'SELECT ARRAY_AGG(col) FROM t',
+          duckdb: 'SELECT ARRAY_AGG(col) FILTER(WHERE col IS NOT NULL) FROM t',
+        },
+      },
+    );
+    this.validateAll(
+      'SELECT ARRAY_DISTINCT(col)',
+      {
+        write: {
+          snowflake: 'SELECT ARRAY_DISTINCT(col)',
+          duckdb: 'SELECT CASE WHEN ARRAY_LENGTH(col) <> LIST_COUNT(col) THEN LIST_APPEND(LIST_DISTINCT(LIST_FILTER(col, _u -> NOT _u IS NULL)), NULL) ELSE LIST_DISTINCT(col) END',
         },
       },
     );
@@ -2591,13 +2609,13 @@ class TestSnowflake extends Validator {
                 'snowflake': 'UUID_STRING(\'fe971b24-9572-4005-b22f-351e9c09274d\', \'foo\')',
               },
               write: {
-                'hive': 'UUID()',
-                'spark2': 'UUID()',
-                'spark': 'UUID()',
-                'databricks': 'UUID()',
-                'duckdb': 'UUID()',
-                'presto': 'UUID()',
-                'trino': 'UUID()',
+                'hive': 'CAST(UUID() AS STRING)',
+                'spark2': 'CAST(UUID() AS STRING)',
+                'spark': 'CAST(UUID() AS STRING)',
+                'databricks': 'CAST(UUID() AS STRING)',
+                'duckdb': "(SELECT LOWER(SUBSTRING(h, 1, 8) || '-' || SUBSTRING(h, 9, 4) || '-' || '5' || SUBSTRING(h, 14, 3) || '-' || FORMAT('{:02x}', CAST('0x' || SUBSTRING(h, 17, 2) AS INT) & 63 | 128) || SUBSTRING(h, 19, 2) || '-' || SUBSTRING(h, 21, 12)) FROM (SELECT SUBSTRING(SHA1(UNHEX(REPLACE('fe971b24-9572-4005-b22f-351e9c09274d', '-', '')) || ENCODE('foo')), 1, 32) AS h))",
+                'presto': 'CAST(UUID() AS VARCHAR)',
+                'trino': 'CAST(UUID() AS VARCHAR)',
                 'postgres': 'GEN_RANDOM_UUID()',
                 'bigquery': 'GENERATE_UUID()',
               },

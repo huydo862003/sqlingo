@@ -18,7 +18,7 @@ import {
   ApproxTopKExpr, ApproxTopKEstimateExpr, ArrayExpr, ArrayAggExpr, ArrayAppendExpr,
   ArrayCompactExpr, ArrayConcatExpr, ArrayConstructCompactExpr, ArrayPrependExpr,
   ArrayRemoveExpr, ArraysZipExpr, ArrayUniqueAggExpr, ArrayUnionAggExpr, MapKeysExpr,
-  RegexpExtractAllExpr, SplitExpr, StringToArrayExpr, BitmapBitPositionExpr,
+  RegexpExtractAllExpr, SplitExpr, StringToArrayExpr, StrtokToArrayExpr, BitmapBitPositionExpr,
   BitmapBucketNumberExpr, BitmapCountExpr, FactorialExpr, GroupingIdExpr,
   Md5NumberLower64Expr, Md5NumberUpper64Expr, RandExpr, Seq8Expr, ZipfExpr,
   Base64DecodeBinaryExpr, BitmapConstructAggExpr, BitmapOrAggExpr, CompressExpr,
@@ -186,7 +186,7 @@ function annotateMedian (this: TypeAnnotator, expression: MedianExpr): MedianExp
     const newPrecision = Math.min(precision + 3, MAX_PRECISION);
     const newScale = Math.min(scale + 3, MAX_SCALE);
 
-    const newType = DataTypeExpr.build(`NUMBER(${newPrecision}, ${newScale})`, {
+    const newType = DataTypeExpr.fromStr(`NUMBER(${newPrecision}, ${newScale})`, {
       dialect: this.dialect._constructor,
     });
 
@@ -204,7 +204,7 @@ function annotateVariance (this: TypeAnnotator, expression: Expression): Express
   if (!isInstanceOf(inputType, DataTypeExpr)) return expression;
 
   if (inputType.isType(DataTypeExprKind.DECFLOAT)) {
-    this.setType(expression, DataTypeExpr.build('DECFLOAT', {
+    this.setType(expression, DataTypeExpr.fromStr('DECFLOAT', {
       dialect: this.dialect._constructor,
     }));
   } else if (inputType.isType([
@@ -217,7 +217,7 @@ function annotateVariance (this: TypeAnnotator, expression: Expression): Express
     const scale = exprs[1] ? Number(exprs[1].text('this')) : 0;
     const newScale = scale === 0 ? 6 : Math.max(12, scale);
 
-    const newType = DataTypeExpr.build(`NUMBER(${MAX_PRECISION}, ${newScale})`, {
+    const newType = DataTypeExpr.fromStr(`NUMBER(${MAX_PRECISION}, ${newScale})`, {
       dialect: this.dialect._constructor,
     });
 
@@ -233,7 +233,7 @@ function annotateKurtosis (this: TypeAnnotator, expression: KurtosisExpr): Kurto
   const inputType = isInstanceOf(thisArg, Expression) ? thisArg.type : undefined;
 
   if (!isInstanceOf(inputType, DataTypeExpr)) {
-    this.setType(expression, DataTypeExpr.build(`NUMBER(${MAX_PRECISION}, 12)`, {
+    this.setType(expression, DataTypeExpr.fromStr(`NUMBER(${MAX_PRECISION}, 12)`, {
       dialect: this.dialect._constructor,
     }));
 
@@ -241,7 +241,7 @@ function annotateKurtosis (this: TypeAnnotator, expression: KurtosisExpr): Kurto
   }
 
   if (inputType.isType(DataTypeExprKind.DECFLOAT)) {
-    this.setType(expression, DataTypeExpr.build('DECFLOAT', {
+    this.setType(expression, DataTypeExpr.fromStr('DECFLOAT', {
       dialect: this.dialect._constructor,
     }));
   } else if (inputType.isType([
@@ -250,7 +250,7 @@ function annotateKurtosis (this: TypeAnnotator, expression: KurtosisExpr): Kurto
   ])) {
     this.setType(expression, DataTypeExprKind.DOUBLE);
   } else {
-    this.setType(expression, DataTypeExpr.build(`NUMBER(${MAX_PRECISION}, 12)`, {
+    this.setType(expression, DataTypeExpr.fromStr(`NUMBER(${MAX_PRECISION}, 12)`, {
       dialect: this.dialect._constructor,
     }));
   }
@@ -328,6 +328,7 @@ export class SnowflakeTyping {
       RegexpExtractAllExpr,
       SplitExpr,
       StringToArrayExpr,
+      StrtokToArrayExpr,
     ], {
       returns: DataTypeExprKind.ARRAY,
     });
@@ -399,7 +400,7 @@ export class SnowflakeTyping {
       RegexpInstrExpr,
       ToNumberExpr,
     ], {
-      annotator: (s: TypeAnnotator, e: Expression) => s.setType(e, DataTypeExpr.build('NUMBER', {
+      annotator: (s: TypeAnnotator, e: Expression) => s.setType(e, DataTypeExpr.fromStr('NUMBER', {
         dialect: s.dialect._constructor,
       })),
     });
@@ -609,7 +610,7 @@ export class SnowflakeTyping {
     });
 
     map.set(HashAggExpr, {
-      annotator: (s: TypeAnnotator, e: Expression) => s.setType(e, DataTypeExpr.build('NUMBER(19, 0)', {
+      annotator: (s: TypeAnnotator, e: Expression) => s.setType(e, DataTypeExpr.fromStr('NUMBER(19, 0)', {
         dialect: s.dialect._constructor,
       })),
     });

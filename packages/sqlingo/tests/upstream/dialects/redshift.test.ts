@@ -415,6 +415,16 @@ class TestRedshift extends Validator {
     this.validateIdentity('SELECT DATEADD(DAY, 1, \'today\')');
     this.validateIdentity('SELECT * FROM #x');
     this.validateIdentity('SELECT INTERVAL \'5 DAY\'');
+    this.validateIdentity("SELECT date_col - INTERVAL '30' FROM t");
+    this.validateIdentity("SELECT date_col - INTERVAL '1' AS one_second_later");
+    this.validateIdentity(
+      "SELECT date_col - INTERVAL '30' DAY FROM t",
+      "SELECT date_col - INTERVAL '30 DAY' FROM t",
+    );
+    this.validateIdentity(
+      "SELECT date_col - INTERVAL '1' HOUR AS one_hour_later",
+      "SELECT date_col - INTERVAL '1 HOUR' AS one_hour_later",
+    );
     this.validateIdentity('foo$');
     this.validateIdentity('CAST(\'bla\' AS SUPER)');
     this.validateIdentity('CREATE TABLE real1 (realcol REAL)');
@@ -423,6 +433,9 @@ class TestRedshift extends Validator {
     this.validateIdentity("'%' SIMILAR TO '^%' ESCAPE '^'");
     this.validateIdentity('CREATE TABLE datetable (start_date DATE, end_date DATE)');
     this.validateIdentity('SELECT APPROXIMATE AS y');
+    this.validateIdentity(
+      'SELECT APPROXIMATE PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY totalprice)',
+    );
     this.validateIdentity('CREATE TABLE t (c BIGINT IDENTITY(0, 1))');
     this.validateIdentity(
       'COPY test_staging_tbl FROM \'s3://your/bucket/prefix/here\' IAM_ROLE default FORMAT AS AVRO \'auto\'',

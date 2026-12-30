@@ -38,7 +38,6 @@ import type {
   TimestampTruncExpr,
   BitwiseNotExpr,
   WithinGroupExpr,
-  LowerExpr,
   PadExpr,
   ReverseExpr,
   ArraysZipExpr,
@@ -61,6 +60,7 @@ import type {
   DateTruncExpr,
   SplitPartExpr,
   StrtokExpr,
+  StrtokToArrayExpr,
 
   ArrayUniqueAggExpr,
   CheckJsonExpr,
@@ -80,10 +80,15 @@ import type {
   EncryptRawExpr,
   ParseUrlExpr,
   ParseIpExpr,
+  DecompressStringExpr,
+  DecompressBinaryExpr,
   SoundexExpr,
   ArrayUnionAggExpr,
   StuffExpr,
   ReduceExpr,
+
+  UuidExpr,
+  HexEncodeExpr,
 } from '../expressions';
 import {
   FirstValueExpr,
@@ -114,6 +119,7 @@ import {
   ArrayMaxExpr,
   ArraySizeExpr,
   NullExpr,
+  LowerExpr,
   NeqExpr,
   ArrayMinExpr,
   maybeParse,
@@ -1556,7 +1562,7 @@ function generateDatetimeArraySql (
     // Cast TIMESTAMP array result back to DATE array for BQ semantics
     genSeries = new CastExpr({
       this: genSeries,
-      to: DataTypeExpr.build('ARRAY<DATE>'),
+      to: DataTypeExpr.fromStr('ARRAY<DATE>'),
     });
   }
 
@@ -1576,7 +1582,7 @@ function jsonExtractValueArraySql (
 
   return this.sql(new CastExpr({
     this: jsonExtract,
-    to: DataTypeExpr.build(dataType),
+    to: DataTypeExpr.fromStr(dataType),
   }));
 }
 
@@ -1625,7 +1631,7 @@ function isBinary (arg: unknown): boolean {
 
 function genWithCastToBlob (this: Generator, expression: Expression, resultSql: string): string {
   if (isBinary(expression)) {
-    const blob = DataTypeExpr.build('BLOB', {
+    const blob = DataTypeExpr.fromStr('BLOB', {
       dialect: DuckDB,
     });
 
@@ -1964,7 +1970,7 @@ function bitshiftSql (this: Generator, expression: BitwiseLeftShiftExpr | Bitwis
   if (resultIsBlob) {
     resultSql = this.sql(new CastExpr({
       this: resultSql,
-      to: DataTypeExpr.build('BLOB', {
+      to: DataTypeExpr.fromStr('BLOB', {
         dialect: DuckDB,
       }),
     }));
@@ -2529,6 +2535,8 @@ class DuckDBParser extends Parser {
         }),
         JSON_EXTRACT_PATH: buildExtractJsonWithPath(JsonExtractExpr),
         JSON_EXTRACT_STRING: buildExtractJsonWithPath(JsonExtractScalarExpr),
+        LIST: (args: unknown[]) => ArrayAggExpr.fromArgList(args),
+        LIST_DISTINCT: (args: unknown[]) => ArrayDistinctExpr.fromArgList(args),
         LIST_APPEND: (args: unknown[]) => ArrayAppendExpr.fromArgList(args),
         LIST_CONCAT: buildArrayConcat,
         LIST_CONTAINS: (args: unknown[]) => ArrayContainsExpr.fromArgList(args),
@@ -3001,6 +3009,17 @@ class DuckDBGenerator extends Generator {
         WHEN :string IS NULL OR :delimiter IS NULL OR :partIndex IS NULL THEN NULL
         ELSE :baseFunc
       END
+    `);
+  }
+
+  @cache
+  static get STRTOK_TO_ARRAY_TEMPLATE (): Expression {
+    return maybeParse(`
+      CASE WHEN :delimiter IS NULL THEN NULL
+      ELSE LIST_FILTER(
+          REGEXP_SPLIT_TO_ARRAY(:string, CASE WHEN :delimiter = '' THEN '.^' ELSE CONCAT('[', :escaped, ']') END),
+          x -> NOT x = ''
+      ) END
     `);
   }
 
@@ -3839,7 +3858,7 @@ class DuckDBGenerator extends Generator {
       [
         ToVariantExpr,
         function (this: Generator, e: ToVariantExpr) {
-          return this.sql(cast(e.args.this, DataTypeExpr.build('VARIANT', {
+          return this.sql(cast(e.args.this, DataTypeExpr.fromStr('VARIANT', {
             dialect: DuckDB,
           })));
         },
@@ -4413,6 +4432,22 @@ class DuckDBGenerator extends Generator {
 `);
   }
 
+  @cache
+  static get UUID_V5_TEMPLATE () {
+    return maybeParse(`
+(SELECT
+    LOWER(
+        SUBSTR(h, 1, 8) || '-' ||
+        SUBSTR(h, 9, 4) || '-' ||
+        '5' || SUBSTR(h, 14, 3) || '-' ||
+        FORMAT('{:02x}', CAST('0x' || SUBSTR(h, 17, 2) AS INT) & 63 | 128) || SUBSTR(h, 19, 2) || '-' ||
+        SUBSTR(h, 21, 12)
+    )
+FROM (
+    SELECT SUBSTR(SHA1(UNHEX(REPLACE(:namespace, '-', '')) || ENCODE(:name, 'utf8')), 1, 32) AS h
+))`);
+  }
+
   /** Transform Snowflake's TIME_SLICE to DuckDB's time_bucket */
   timeSliceSql (expression: TimeSliceExpr): string {
     const dateExpr = expression.args.this;
@@ -4581,6 +4616,35 @@ class DuckDBGenerator extends Generator {
 
   parseIpSql (expression: ParseIpExpr): string {
     this.unsupported('PARSE_IP is not supported in DuckDB');
+
+    return this.functionFallbackSql(expression);
+  }
+
+  uuidSql (expression: UuidExpr): string {
+    const namespace = expression.args.this;
+    const name = expression.args.name;
+
+    // UUID v5 (namespace + name) - emulate using SHA1
+    if (namespace && name) {
+      const result = replacePlaceholders((this._constructor as typeof DuckDBGenerator).UUID_V5_TEMPLATE.copy(), [], {
+        namespace,
+        name,
+      });
+
+      return this.sql(result);
+    }
+
+    return super.uuidSql(expression);
+  }
+
+  decompressStringSql (expression: DecompressStringExpr): string {
+    this.unsupported('DECOMPRESS_STRING is not supported in DuckDB');
+
+    return this.functionFallbackSql(expression);
+  }
+
+  decompressBinarySql (expression: DecompressBinaryExpr): string {
+    this.unsupported('DECOMPRESS_BINARY is not supported in DuckDB');
 
     return this.functionFallbackSql(expression);
   }
@@ -5895,7 +5959,7 @@ class DuckDBGenerator extends Generator {
               }),
               expression: LiteralExpr.number(1000),
             }),
-            to: DataTypeExpr.build(castType, {
+            to: DataTypeExpr.fromStr(castType, {
               dialect: DuckDB,
             }),
           }),
@@ -5922,7 +5986,7 @@ class DuckDBGenerator extends Generator {
               LiteralExpr.string(fmt),
             ],
           }),
-          to: DataTypeExpr.build(castType, {
+          to: DataTypeExpr.fromStr(castType, {
             dialect: DuckDB,
           }),
         }),
@@ -6737,6 +6801,36 @@ class DuckDBGenerator extends Generator {
     }
 
     return this.sql(result);
+  }
+
+  hexencodeSql (expression: HexEncodeExpr): string {
+    const arg = expression.args.this;
+    const caseArg = expression.args.case;
+    const hexExpr = new HexExpr({
+      this: arg,
+    });
+
+    if (!caseArg) {
+      return this.sql(hexExpr);
+    }
+
+    return this.sql(
+      new CaseExpr({})
+        .when(
+          new IsExpr({
+            this: caseArg,
+            expression: new NullExpr({}),
+          }),
+          new NullExpr({}),
+        )
+        .when(
+          caseArg.copy().eq(LiteralExpr.number(0)),
+          new LowerExpr({
+            this: hexExpr.copy(),
+          }),
+        )
+        .else(hexExpr),
+    );
   }
 
   replaceSql (expression: ReplaceExpr): string {
@@ -7812,6 +7906,30 @@ class DuckDBGenerator extends Generator {
     return this.functionFallbackSql(expression);
   }
 
+  strtokToArraySql (expression: StrtokToArrayExpr): string {
+    const stringArg = expression.args.this as Expression;
+    const delimiterArg = (expression.args.expression as Expression | undefined) ?? LiteralExpr.string(' ');
+
+    const escaped = new RegexpReplaceExpr({
+      this: delimiterArg.copy(),
+      expression: LiteralExpr.string(String.raw`([\[\]^.\-*+?(){}|$\\])`),
+      replacement: LiteralExpr.string(String.raw`\\\1`),
+      modifiers: LiteralExpr.string('g'),
+    });
+
+    const result = replacePlaceholders(
+      (this._constructor as typeof DuckDBGenerator).STRTOK_TO_ARRAY_TEMPLATE.copy(),
+      [],
+      {
+        string: stringArg,
+        delimiter: delimiterArg,
+        escaped,
+      },
+    );
+
+    return this.sql(result);
+  }
+
   approxQuantileSql (expression: ApproxQuantileExpr): string {
     let result = this.func('APPROX_QUANTILE', [
       expression.args.this,
@@ -7972,10 +8090,12 @@ export class DuckDB extends Dialect {
   static SAFE_DIVISION = true;
   static INDEX_OFFSET = 1;
   static CONCAT_COALESCE = true;
+  static CONCAT_WS_COALESCE = true;
   static SUPPORTS_ORDER_BY_ALL = true;
   static SUPPORTS_FIXED_SIZE_ARRAYS = true;
   static STRICT_JSON_PATH_SYNTAX = false;
   static NUMBERS_CAN_BE_UNDERSCORE_SEPARATED = true;
+  static UUID_IS_STRING_TYPE = false;
 
   @cache
   static get NORMALIZATION_STRATEGY () {

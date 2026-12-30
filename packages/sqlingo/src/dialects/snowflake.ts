@@ -90,6 +90,7 @@ import {
   StarMapExpr,
   StrToTimeExpr,
   StrtokExpr,
+  StrtokToArrayExpr,
   StructExpr, TryCastExpr, TsOrDsToDateExpr, TsOrDsToTimeExpr, UnixToTimeExpr,
   wrap,
   UnnestExpr,
@@ -144,6 +145,7 @@ import {
   DayOfWeekIsoExpr,
   DaynameExpr,
   LevenshteinExpr,
+  ArrayCompactExpr,
   ExplodeExpr,
   GetExtractExpr,
   CurrentTimestampExpr,
@@ -1704,6 +1706,10 @@ class SnowflakeParser extends Parser {
           }),
         STDDEV_SAMP: (args: unknown[]) => StddevExpr.fromArgList(args),
         STRTOK: buildStrtok,
+        STRTOK_TO_ARRAY: (args: Expression[]) => new StrtokToArrayExpr({
+          this: seqGet(args, 0),
+          expression: seqGet(args, 1) ?? LiteralExpr.string(' '),
+        }),
         SYSDATE: (args: Expression[]) =>
           new CurrentTimestampExpr({
             this: seqGet(args, 0),
@@ -3464,6 +3470,10 @@ class SnowflakeGenerator extends Generator {
         renameFunc('STRTOK_TO_ARRAY'),
       ],
       [
+        StrtokToArrayExpr,
+        renameFunc('STRTOK_TO_ARRAY'),
+      ],
+      [
         StuffExpr,
         renameFunc('INSERT'),
       ],
@@ -4298,6 +4308,18 @@ class SnowflakeGenerator extends Generator {
     return exprSql;
   }
 
+  arrayDistinctSql (expression: ArrayDistinctExpr): string {
+    if (expression.args.checkNull) {
+      return this.func('ARRAY_DISTINCT', [expression.args.this]);
+    }
+
+    return this.func('ARRAY_DISTINCT', [
+      new ArrayCompactExpr({
+        this: expression.args.this,
+      }),
+    ]);
+  }
+
   arrayToStringSql (expression: ArrayToStringExpr): string {
     return this.func('ARRAY_TO_STRING', [
       expression.args.this,
@@ -4479,6 +4501,7 @@ export class Snowflake extends Dialect {
   static TRY_CAST_REQUIRES_STRING = true;
   static SUPPORTS_ALIAS_REFS_IN_JOIN_CONDITIONS = true;
   static LEAST_GREATEST_IGNORES_NULLS = false;
+  static UUID_IS_STRING_TYPE = true;
 
   static INITCAP_DEFAULT_DELIMITER_CHARS = ' \t\n\r\f\v!?@"^#$&~_,.:;+\\-*%/|\\[\\](){}<>';
 

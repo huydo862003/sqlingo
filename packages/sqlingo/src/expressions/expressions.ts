@@ -166,6 +166,8 @@ export interface BaseExpressionArgs {
  * @example
  * const col = new ColumnExpr({ this: new IdentifierExpr({ this: 'name' }) });
  */
+let _expressionIdCounter = 0;
+
 export class Expression implements
   AddableObject<unknown, AddExpr>, RaddableObject<unknown, AddExpr>,
   SubtractableObject<unknown, SubExpr>, RsubtractableObject<unknown, SubExpr>,
@@ -179,6 +181,9 @@ export class Expression implements
   IndexableObject<ExpressionValue, BracketExpr> {
   /** The key identifying this expression type */
   static key: ExpressionKey = ExpressionKey.EXPRESSION;
+
+  /** Unique integer identity, analogous to Python's id() */
+  declare readonly id: number;
 
   /** Arguments/properties of this expression (child nodes, flags, etc.) */
   args: BaseExpressionArgs = {};
@@ -215,8 +220,14 @@ export class Expression implements
     ] of Object.entries(args)) {
       this.setParent(argKey, value);
     }
-    // Make meta and comments non-enumerable so structural equality checks (e.g. toEqual) ignore
-    // token positions and comments, matching Python's AST equality behavior
+    // Make id, meta and comments non-enumerable so structural equality checks (e.g. toEqual) ignore
+    // them, matching Python's AST equality behavior
+    Object.defineProperty(this, 'id', {
+      value: ++_expressionIdCounter,
+      writable: false,
+      configurable: false,
+      enumerable: false,
+    });
     Object.defineProperty(this, 'meta', {
       value: {},
       writable: true,
@@ -7119,6 +7130,57 @@ export class PivotExpr extends Expression {
   get fields (): Expression[] {
     return this.args.fields || [];
   }
+
+  outputColumns (prePivotColumns: Iterable<string>): string[] {
+    let excluded: Set<string>;
+    let outputs: string[];
+
+    if (this.unpivot) {
+      excluded = new Set<string>();
+      const nameColumns: IdentifierExpr[] = [];
+
+      for (const field of this.fields) {
+        if (!(field instanceof InExpr)) continue;
+        if (field.args.this instanceof IdentifierExpr) {
+          nameColumns.push(field.args.this as IdentifierExpr);
+        }
+        for (const e of (field.args.expressions as Expression[] || [])) {
+          for (const c of (e as Expression).findAll(ColumnExpr)) {
+            excluded.add(c.outputName);
+          }
+        }
+      }
+      const valueColumns: IdentifierExpr[] = [];
+
+      for (const e of (this.args.expressions as Expression[] || [])) {
+        const exprs = e instanceof TupleExpr ? (e.args.expressions || []) : [e];
+
+        for (const ident of exprs) {
+          if (ident instanceof IdentifierExpr) {
+            valueColumns.push(ident);
+          }
+        }
+      }
+      outputs = [
+        ...nameColumns,
+        ...valueColumns,
+      ].map((i) => i.name);
+    } else {
+      excluded = new Set([...this.findAll(ColumnExpr)].map((c) => c.outputName));
+      const pivotColumns = this.getArgKey('columns') as Expression[] | undefined;
+
+      outputs = (pivotColumns || []).map((c) => c.outputName);
+      if (!outputs.length) {
+        outputs = (this.args.expressions as Expression[] || []).map((c) => c.aliasOrName);
+      }
+    }
+
+    if (!excluded.size || !outputs.length) {
+      return [];
+    }
+
+    return [...prePivotColumns].filter((c) => !excluded.has(c)).concat(outputs);
+  }
 }
 
 export type UnpivotColumnsExprArgs = Merge<[
@@ -7511,6 +7573,17 @@ export class DataTypeExpr extends Expression {
     }
 
     return dataTypeExp;
+  }
+
+  static fromStr (
+    dtype: string,
+    options: {
+      dialect?: DialectType;
+      udt?: boolean;
+      [key: string]: unknown;
+    } = {},
+  ): DataTypeExpr | undefined {
+    return DataTypeExpr.build(dtype, options);
   }
 
   /**
@@ -8143,6 +8216,20 @@ export class DropPartitionExpr extends Expression {
   }
 }
 
+export class DropPrimaryKeyExpr extends Expression {
+  static key = ExpressionKey.DROP_PRIMARY_KEY;
+
+  static requiredArgs = new Set<string>([]);
+
+  static availableArgs = new Set<string>([]);
+
+  declare args: BaseExpressionArgs;
+
+  constructor (args: BaseExpressionArgs = {}) {
+    super(args);
+  }
+}
+
 export type ReplacePartitionExprArgs = Merge<[
   BaseExpressionArgs,
   {
@@ -8176,6 +8263,7 @@ export type AliasExprArgs = Merge<[
   {
     this?: Expression;
     alias?: ExpressionOrString;
+    columns?: Expression[];
   },
 ]>;
 
@@ -8201,6 +8289,10 @@ export class AliasExpr extends Expression {
     }
 
     return this.args.alias?.name ?? '';
+  }
+
+  get columns (): Expression[] {
+    return (this.args.columns as Expression[] | undefined) ?? [];
   }
 }
 
@@ -8788,6 +8880,7 @@ export type JsonColumnDefExprArgs = Merge<[
     path?: Expression;
     nestedSchema?: Expression;
     ordinality?: boolean;
+    formatJson?: boolean;
   },
 ]>;
 
@@ -8802,6 +8895,7 @@ export class JsonColumnDefExpr extends Expression {
     'path',
     'nestedSchema',
     'ordinality',
+    'formatJson',
   ]);
 
   declare args: JsonColumnDefExprArgs;
@@ -9199,6 +9293,11 @@ export class TableColumnExpr extends Expression {
   constructor (args: TableColumnExprArgs = {}) {
     super(args);
   }
+
+  get outputName (): string {
+    return this.name;
+  }
+
 }
 
 export type VariadicExprArgs = Merge<[
@@ -19489,7 +19588,6 @@ export class StringToArrayExpr extends FuncExpr {
   static _sqlNames = [
     'STRING_TO_ARRAY',
     'SPLIT_BY_STRING',
-    'STRTOK_TO_ARRAY',
   ];
 
   static availableArgs = new Set([
@@ -19507,6 +19605,38 @@ export class StringToArrayExpr extends FuncExpr {
   declare args: StringToArrayExprArgs;
 
   constructor (args: StringToArrayExprArgs = {}) {
+    super(args);
+  }
+
+  static {
+    this.register();
+  }
+}
+
+export type StrtokToArrayExprArgs = Merge<[
+  FuncExprArgs,
+  {
+    this?: ExpressionOrString;
+    expression?: ExpressionOrString;
+  },
+]>;
+
+export class StrtokToArrayExpr extends FuncExpr {
+  static key = ExpressionKey.STRTOK_TO_ARRAY;
+
+  static availableArgs = new Set([
+    'this',
+    'expression',
+  ]);
+
+  static argOrder = [
+    'this',
+    'expression',
+  ];
+
+  declare args: StrtokToArrayExprArgs;
+
+  constructor (args: StrtokToArrayExprArgs = {}) {
     super(args);
   }
 
@@ -24628,6 +24758,7 @@ export type JsonArrayExprArgs = Merge<[
 
 export class JsonArrayExpr extends FuncExpr {
   static key = ExpressionKey.JSON_ARRAY;
+  static isVarLenArgs = true;
 
   static availableArgs = new Set([
     'expressions',

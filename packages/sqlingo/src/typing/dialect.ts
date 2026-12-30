@@ -42,7 +42,7 @@ import {
   TimeToTimeStrExpr, TrimExpr, ToBase32Expr, ToBase64Expr, TranslateExpr,
   TsOrDsToDateStrExpr, UnixToStrExpr, UnixToTimeStrExpr, UpperExpr, RawStringExpr,
   SessionUserExpr, SpaceExpr, AbsExpr, AnyValueExpr, ArrayConcatAggExpr, ArrayReverseExpr,
-  ArraySliceExpr, FilterExpr, HavingMaxExpr, LastValueExpr, LimitExpr, OrderExpr,
+  ArraySliceExpr, FilterExpr, FirstValueExpr, HavingMaxExpr, LastValueExpr, LimitExpr, OrderExpr,
   SortArrayExpr, WindowExpr, ArrayConcatExpr, CoalesceExpr, GreatestExpr,
   LeastExpr, MaxExpr, MinExpr, ArrayFirstExpr, ArrayLastExpr, AnonymousExpr,
   DateAddExpr, DateSubExpr, DateTruncExpr, CastExpr, TryCastExpr, MapExpr,
@@ -296,6 +296,7 @@ export class DialectTyping {
       ArraySliceExpr,
       FilterExpr,
       HavingMaxExpr,
+      FirstValueExpr,
       LastValueExpr,
       LimitExpr,
       OrderExpr,
@@ -402,10 +403,10 @@ export class DialectTyping {
       }),
     });
     map.set(GenerateDateArrayExpr, {
-      annotator: (s: TypeAnnotator, e: GenerateDateArrayExpr) => s.setType(e, DataTypeExpr.build('ARRAY<DATE>')),
+      annotator: (s: TypeAnnotator, e: GenerateDateArrayExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<DATE>')),
     });
     map.set(GenerateTimestampArrayExpr, {
-      annotator: (s: TypeAnnotator, e: GenerateTimestampArrayExpr) => s.setType(e, DataTypeExpr.build('ARRAY<TIMESTAMP>')),
+      annotator: (s: TypeAnnotator, e: GenerateTimestampArrayExpr) => s.setType(e, DataTypeExpr.fromStr('ARRAY<TIMESTAMP>')),
     });
     map.set(IfExpr, {
       annotator: (s: TypeAnnotator, e: IfExpr) => s.annotateByArgs(e, [

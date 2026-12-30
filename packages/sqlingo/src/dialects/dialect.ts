@@ -451,6 +451,9 @@ export class Dialect {
   /** A `NULL` arg in `CONCAT` yields `NULL` by default, but in some dialects it yields an empty string */
   static CONCAT_COALESCE = false;
 
+  /** A `NULL` arg in `CONCAT_WS` yields `NULL` by default, but in some dialects it is skipped. */
+  static CONCAT_WS_COALESCE = false;
+
   /** Whether the `HEX` function returns a lowercase hexadecimal string */
   static HEX_LOWERCASE = false;
 
@@ -2668,14 +2671,15 @@ export function trimSql (this: Generator, expression: TrimExpr, options: {
     defaultTrimType = '',
   } = options;
 
-  const target = this.sql(expression, 'this');
-  const trimType = this.sql(expression, 'position') || defaultTrimType;
   const removeChars = this.sql(expression, 'expression');
-  const collation = this.sql(expression, 'collation');
 
   if (!removeChars) {
     return this.trimSql(expression);
   }
+
+  const target = this.sql(expression, 'this');
+  const trimType = this.sql(expression, 'position') || defaultTrimType;
+  const collation = this.sql(expression, 'collation');
 
   const typePart = trimType ? `${trimType} ` : '';
   const charPart = removeChars ? `${removeChars} ` : '';
@@ -3325,7 +3329,7 @@ export function buildDefaultDecimalType (precision?: number, scale?: number): (d
     if (0 < (dtype.args.expressions?.length ?? 0) || precision === undefined) return dtype;
     const params = scale === undefined ? `${precision}` : `${precision}, ${scale}`;
 
-    return DataTypeExpr.build(`DECIMAL(${params})`) ?? dtype;
+    return DataTypeExpr.fromStr(`DECIMAL(${params})`) ?? dtype;
   };
 }
 

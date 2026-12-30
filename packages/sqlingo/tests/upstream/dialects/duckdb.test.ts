@@ -460,6 +460,14 @@ class TestDuckDB extends Validator {
     this.validateIdentity('FROM  x SELECT x UNION SELECT 1', 'SELECT x FROM x UNION SELECT 1');
     this.validateIdentity('FROM (FROM tbl)', 'SELECT * FROM (SELECT * FROM tbl)');
     this.validateIdentity('FROM tbl', 'SELECT * FROM tbl');
+    this.validateIdentity(
+      'FROM (FROM tbl_1) AS t1 POSITIONAL JOIN (FROM tbl_2) AS t2 SELECT t1.x AS x1, t2.x AS x2',
+      'SELECT t1.x AS x1, t2.x AS x2 FROM (SELECT * FROM tbl_1) AS t1 POSITIONAL JOIN (SELECT * FROM tbl_2) AS t2',
+    );
+    this.validateIdentity(
+      'FROM (FROM a) AS t1 JOIN (FROM b) AS t2 ON t1.x = t2.x JOIN (FROM c) AS t3 ON t2.y = t3.y SELECT t1.x, t2.x, t3.y',
+      'SELECT t1.x, t2.x, t3.y FROM (SELECT * FROM a) AS t1 JOIN (SELECT * FROM b) AS t2 ON t1.x = t2.x JOIN (SELECT * FROM c) AS t3 ON t2.y = t3.y',
+    );
     this.validateIdentity("x -> '$.family'");
     this.validateIdentity('CREATE TABLE color (name ENUM(\'RED\', \'GREEN\', \'BLUE\'))');
     this.validateIdentity('SELECT * FROM foo WHERE bar > $baz AND bla = $bob');
@@ -536,6 +544,12 @@ class TestDuckDB extends Validator {
       write: {
         duckdb: "SELECT JSON_ARRAY()",
         snowflake: "SELECT TO_VARIANT(ARRAY_CONSTRUCT())",
+      },
+    });
+    this.validateAll("SELECT JSON_ARRAY('a', 'b', 'c', 'd', 'e')", {
+      write: {
+        duckdb: "SELECT JSON_ARRAY('a', 'b', 'c', 'd', 'e')",
+        snowflake: "SELECT TO_VARIANT(ARRAY_CONSTRUCT('a', 'b', 'c', 'd', 'e'))",
       },
     });
     this.validateIdentity(
@@ -629,6 +643,24 @@ class TestDuckDB extends Validator {
         spark: 'SELECT COLLECT_SET(sample_col) FROM sample_table',
       },
     });
+    this.validateAll(
+      'SELECT LIST(col) FROM t',
+      {
+        write: {
+          duckdb: 'SELECT ARRAY_AGG(col) FROM t',
+          snowflake: 'SELECT ARRAY_AGG(col) FROM t',
+        },
+      },
+    );
+    this.validateAll(
+      'SELECT LIST_DISTINCT(col)',
+      {
+        write: {
+          duckdb: 'SELECT LIST_DISTINCT(col)',
+          snowflake: 'SELECT ARRAY_DISTINCT(ARRAY_COMPACT(col))',
+        },
+      },
+    );
     this.validateAll(
       'SELECT LIST_TRANSFORM(STR_SPLIT_REGEX(\'abc , dfg \', \',\'), x -> TRIM(x))',
       {
@@ -886,9 +918,6 @@ class TestDuckDB extends Validator {
       },
     });
     this.validateAll('STRING_TO_ARRAY(x, \'a\')', {
-      read: {
-        snowflake: 'STRTOK_TO_ARRAY(x, \'a\')',
-      },
       write: {
         duckdb: 'STR_SPLIT(x, \'a\')',
         presto: 'SPLIT(x, \'a\')',

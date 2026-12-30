@@ -2,11 +2,11 @@
 	"$schema": "https://json.schemastore.org/package.json",
 	"name": "sqlingo",
 	"sqlglot": {
-		"commit": "dcf9ed58303bf320f3e3498618bd95639037efde",
-		"version": "30.6.0",
+		"commit": "693f4ed6db9d28e86ec7519000484ef83cfc4fb8",
+		"version": "30.7.0",
 		"url": "https://github.com/tobymao/sqlglot"
 	},
-	"version": "0.16.3",
+	"version": "0.17.0",
 	"type": "module",
 	"sideEffects": false,
 	"description": "SQL parser, transpiler, optimizer, and engine for JavaScript/TypeScript - 32 dialects (Postgres, MySQL, BigQuery, Snowflake, DuckDB, etc). Port of Python SQLGlot.",

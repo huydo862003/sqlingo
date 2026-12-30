@@ -453,6 +453,7 @@ export class Dremio extends Dialect {
   static DIALECT_NAME = Dialects.DREMIO;
   static SUPPORTS_USER_DEFINED_TYPES = false;
   static CONCAT_COALESCE = true;
+  static CONCAT_WS_COALESCE = true;
   static TYPED_DIVISION = true;
   static SUPPORTS_SEMI_ANTI_JOIN = false;
 

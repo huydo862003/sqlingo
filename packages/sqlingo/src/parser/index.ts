@@ -585,6 +585,18 @@ export type OptionsType = Record<string, (string[] | string)[]>;
 // Used to detect alphabetical characters and +/- in timestamp literals
 export const TIME_ZONE_RE: RegExp = /:.*?[a-zA-Z+\-]/;
 
+function unpivotTarget (expr: Expression): Expression {
+  // UNPIVOT's pre-FOR values and FOR field are new output names, not column references.
+  if (expr instanceof ColumnExpr && !expr.args.table) {
+    return expr.args.this as Expression;
+  }
+  if (expr instanceof TupleExpr) {
+    expr.setArgKey('expressions', (expr.args.expressions || []).map((e) => unpivotTarget(e as Expression)));
+  }
+
+  return expr;
+}
+
 export function buildVarMap (args: Expression[]): StarMapExpr | VarMapExpr {
   if (args.length === 1 && args[0].isStar) {
     return new StarMapExpr({
@@ -1165,7 +1177,7 @@ export class Parser {
       }) => new ConcatWsExpr({
         expressions: args,
         safe: !dialect._constructor.STRICT_STRING_CONCAT,
-        coalesce: dialect._constructor.CONCAT_COALESCE,
+        coalesce: dialect._constructor.CONCAT_WS_COALESCE,
       }),
 
       // Conversion functions
@@ -1356,6 +1368,13 @@ export class Parser {
       UUID: (args, {
         dialect,
       }) => new UuidExpr({
+        isString: dialect._constructor.UUID_IS_STRING_TYPE || undefined,
+      }),
+      UUID_STRING: (args, {
+        dialect,
+      }) => new UuidExpr({
+        this: seqGet(args as Expression[], 0),
+        name: seqGet(args as Expression[], 1),
         isString: dialect._constructor.UUID_IS_STRING_TYPE || undefined,
       }),
 
@@ -8278,6 +8297,11 @@ export class Parser {
       if (!(subquery as SelectExpr).args.pivots) {
         subquery.setArgKey('pivots', this.parsePivots());
       }
+      if (joins) {
+        for (const join of this.parseJoins()) {
+          subquery.append('joins', join);
+        }
+      }
 
       return subquery;
     }
@@ -8707,6 +8731,10 @@ export class Parser {
   }
 
   parsePivots (): PivotExpr[] | undefined {
+    if (this.curr?.tokenType !== TokenType.PIVOT && this.curr?.tokenType !== TokenType.UNPIVOT) {
+      return undefined;
+    }
+
     const pivots: PivotExpr[] = [];
     let pivot = this.parsePivot();
 
@@ -8934,6 +8962,16 @@ export class Parser {
         group,
       },
     );
+
+    if (unpivot) {
+      pivot.setArgKey('expressions', (pivot.args.expressions || []).map((e) => unpivotTarget(e as Expression)));
+
+      for (const pivotField of (pivot.args.fields || []) as InExpr[]) {
+        if (pivotField instanceof InExpr) {
+          pivotField.setArgKey('this', unpivotTarget(pivotField.args.this as Expression));
+        }
+      }
+    }
 
     if (!this.matchSet(new Set([
       TokenType.PIVOT,
@@ -10143,24 +10181,22 @@ export class Parser {
       this.retreat(index);
     }
 
-    let unit: Expression | undefined = intervalSpanUnitsOmitted
-      ? undefined
-      : (
-        this.parseFunction()
-        || (
-          !this.matchSet([
-            TokenType.ALIAS,
-            TokenType.DCOLON,
-          ], {
-            advance: false,
-          })
-          && this.parseVar({
-            anyToken: true,
-            upper: true,
-          })
-        )
-        || undefined
-      );
+    let unit: Expression | undefined;
+
+    if (intervalSpanUnitsOmitted) {
+      unit = undefined;
+    } else {
+      unit = this.parseFunction() || undefined;
+      if (!unit && (
+        this.curr?.tokenType === TokenType.VAR
+        || this._dialectConstructor.VALID_INTERVAL_UNITS.has(this.curr?.text.toUpperCase() ?? '')
+      )) {
+        unit = this.parseVar({
+          anyToken: true,
+          upper: true,
+        }) || undefined;
+      }
+    }
 
     // Most dialects support, e.g., the form INTERVAL '5' day, thus we try to parse
     // each INTERVAL expression into this canonical form so it's easy to transpile
@@ -10549,7 +10585,7 @@ export class Parser {
       typeName = `${typeName}.${this.prev?.text ?? ''}`;
     }
 
-    return DataTypeExpr.build(typeName, {
+    return DataTypeExpr.fromStr(typeName, {
       dialect: this.dialect,
       udt: true,
     });
@@ -10598,7 +10634,7 @@ export class Parser {
 
         if (tokens && this._constructor.TYPE_TOKENS.has(tokens[0].tokenType)) {
           if (1 < tokens.length) {
-            return DataTypeExpr.build(identifier.name, {
+            return DataTypeExpr.fromStr(identifier.name, {
               dialect: this.dialect,
             });
           }
@@ -11015,7 +11051,7 @@ export class Parser {
   }
 
   parseVectorExpressions (expressions: Expression[]): Expression[] {
-    const dataType = DataTypeExpr.build(expressions[0].name, {
+    const dataType = DataTypeExpr.fromStr(expressions[0].name, {
       dialect: this.dialect,
     });
 
@@ -13405,6 +13441,10 @@ export class Parser {
       nested = undefined;
     }
 
+    const formatJson = this.matchTextSeq([
+      'FORMAT',
+      'JSON',
+    ]) || undefined;
     const path = (this.matchTextSeq('PATH') || undefined) && this.parseString();
     const nestedSchema = nested && this.parseJsonSchema();
 
@@ -13416,6 +13456,7 @@ export class Parser {
         path,
         nestedSchema,
         ordinality,
+        formatJson,
       },
     );
   }
@@ -13626,9 +13667,7 @@ export class Parser {
       to = this.expression(
         CharacterSetExpr,
         {
-          this: this.parseVar({
-            tokens: new Set([TokenType.BINARY]),
-          }),
+          this: this.parseCharsetName(),
         },
       );
     } else if (this.match(TokenType.COMMA)) {
@@ -13763,12 +13802,21 @@ export class Parser {
     return this.validateExpression(gapFill, args);
   }
 
+  parseCharsetName (): Expression | undefined {
+    return this.parseVar({
+      tokens: new Set([
+        TokenType.BINARY,
+        TokenType.IDENTIFIER,
+      ]),
+    }) || undefined;
+  }
+
   parseChar (): ChrExpr {
     return this.expression(
       ChrExpr,
       {
         expressions: this.parseCsv(() => this.parseAssignment()),
-        charset: (this.match(TokenType.USING) || undefined) && this.parseVar(),
+        charset: (this.match(TokenType.USING) || undefined) && this.parseCharsetName(),
       },
     );
   }
@@ -13845,7 +13893,7 @@ export class Parser {
     } else if (!to) {
       this.raiseError('Expected TYPE after CAST');
     } else if (to instanceof IdentifierExpr) {
-      to = DataTypeExpr.build(to.name, {
+      to = DataTypeExpr.fromStr(to.name, {
         dialect: this.dialect,
         udt: true,
       });
@@ -16408,6 +16456,10 @@ export class Parser {
     return drop;
   }
 
+  parseAlterDropAction (): Expression | undefined {
+    return this.parseDropColumn();
+  }
+
   parseDropPartition (options: {
     exists?: boolean;
   } = {}): DropPartitionExpr {
@@ -16694,7 +16746,7 @@ export class Parser {
 
     this.retreat(index);
 
-    return this.parseCsv(this.parseDropColumn.bind(this));
+    return this.parseCsv(this.parseAlterDropAction.bind(this));
   }
 
   parseAlterTableRename (): AlterRenameExpr | RenameColumnExpr | undefined {

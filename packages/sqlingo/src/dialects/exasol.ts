@@ -88,6 +88,11 @@ import {
   DataTypeExprKind,
   type SelectExprArgs,
   null_,
+  UseExpr,
+  type ShowExpr,
+  select,
+  column,
+  table_,
 } from '../expressions';
 import {
   UnsupportedError,
@@ -724,6 +729,22 @@ class ExasolParser extends Parser {
       d: DateExpr,
       ts: TimestampExpr,
     };
+  }
+
+  // https://docs.exasol.com/db/latest/sql/open_schema.htm
+  parseStatement (): Expression | undefined {
+    if (this.matchTextSeq([
+      'OPEN',
+      'SCHEMA',
+    ])) {
+      return new UseExpr({
+        this: this.parseTable({
+          schema: false,
+        }),
+      });
+    }
+
+    return super.parseStatement();
   }
 
   parseColumn (): Expression | undefined {
@@ -1669,6 +1690,44 @@ class ExasolGenerator extends Generator {
     const falseSql = this.sql(expression, 'false');
 
     return `IF ${thisSql} THEN ${trueSql} ELSE ${falseSql} ENDIF`;
+  }
+
+  // https://docs.exasol.com/db/latest/sql/open_schema.htm
+  useSql (expression: UseExpr): string {
+    const kind = this.sql(expression, 'kind');
+
+    if (kind && kind.toUpperCase() !== 'SCHEMA') {
+      this.unsupported(`'USE ${kind}' is not supported in Exasol`);
+
+      return super.useSql(expression);
+    }
+
+    const thisSql = this.sql(expression, 'this');
+
+    return `OPEN SCHEMA ${thisSql}`;
+  }
+
+  // https://docs.exasol.com/db/latest/sql_references/metadata/metadata_system_tables.htm
+  showSql (expression: ShowExpr): string {
+    if (expression.name === 'TABLES') {
+      const dbName = expression.text('db');
+      const schemaFilter = dbName
+        ? LiteralExpr.string(dbName.toUpperCase())
+        : new CurrentSchemaExpr({});
+      const selectExpr = select(column({
+        col: 'TABLE_NAME',
+      }))
+        .from(table_('EXA_ALL_TABLES', {
+          db: 'SYS',
+        }))
+        .where(column({
+          col: 'TABLE_SCHEMA',
+        }).eq(schemaFilter));
+
+      return this.sql(selectExpr);
+    }
+
+    return super.showSql(expression);
   }
 
   collateSql (expression: CollateExpr): string {
