@@ -2007,7 +2007,7 @@ export class Postgres extends Dialect {
   static get DEFAULT_FUNCTIONS_COLUMN_NAMES () {
     return new Map([
       [
-        ExplodingGenerateSeriesExpr.name,
+        ExplodingGenerateSeriesExpr.key,
         'generate_series',
       ],
     ]);

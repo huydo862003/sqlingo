@@ -1321,7 +1321,7 @@ export class Dialect {
   }
 
   hash (): string {
-    return this.constructor.name.toLowerCase();
+    return this._constructor.DIALECT_NAME.toLowerCase();
   }
 
   /**

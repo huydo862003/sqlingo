@@ -253,7 +253,7 @@ export function qualifyTables<E extends Expression> (
 
         if (tableThis && tableThis instanceof FuncExpr) {
           const func = tableThis as FuncExpr;
-          const funcTypeName = func.constructor.name;
+          const funcTypeName = func._constructor.key;
 
           if (!tableAlias) {
             const defaultCols = dialect._constructor.DEFAULT_FUNCTIONS_COLUMN_NAMES.get(funcTypeName);

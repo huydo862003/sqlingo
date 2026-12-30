@@ -281,7 +281,7 @@ export function toNode (
   }
 
   if (scope.expression instanceof SetOperationExpr) {
-    const name = scope.expression.constructor.name.toUpperCase().replace('EXPR', '');
+    const name = (scope.expression as any)._constructor.key.toUpperCase();
 
     upstream = upstream || new Node({
       name,

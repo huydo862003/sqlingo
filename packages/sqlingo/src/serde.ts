@@ -52,7 +52,11 @@ export function dump (expression: Expression): Array<Record<string, unknown>> {
     if (node instanceof Expression) {
       // Logic for class naming
       // In TS, constructors usually match the prefix-free name + Expr suffix
-      payload[CLASS] = node.constructor.name;
+      // Use stable .key if the class declares its own (minification-safe);
+      // fall back to constructor.name for custom expressions without a declared key.
+      payload[CLASS] = Object.prototype.hasOwnProperty.call(node._constructor, 'key')
+        ? node._constructor.key
+        : node.constructor.name;
 
       if (node.type) {
         if (typeof node === 'string') {
@@ -167,7 +171,12 @@ function _load (payload: Record<string, unknown>, expressions: Record<string, ty
     return enumFromString(DataTypeExprKind, payload[VALUE] as string)!;
   }
 
-  const ExprClass = expressions[className as keyof typeof expressions];
+  // Key-based lookup (minification-safe for built-in expressions with a declared .key);
+  // name-based fallback for custom expressions that inherit rather than declare .key.
+  const ExprClass = (
+    Object.values(expressions).find((v): v is typeof Expression => typeof v === 'function' && Object.prototype.hasOwnProperty.call(v, 'key') && (v as any).key === className)
+    ?? expressions[className as keyof typeof expressions]
+  );
 
   if (!ExprClass) {
     throw new Error(`Expression class does not exist: ${className}`);

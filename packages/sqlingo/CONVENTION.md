@@ -106,3 +106,31 @@ Prefer `Map` when possible, since it has no prototype issue and clearer semantic
 
 - **Generator dispatch cache** (upstream `38957ccd6`): Python pre-builds an `EXPR_CLASSES` registry and a unified dispatch table to avoid slow `getattr`. TypeScript keeps the two-step lookup (TRANSFORMS map then `${key}Sql` property access) because V8 already optimizes property lookups well.
 - **`DType.into_expr()`** (upstream `247548f59`): Python adds a convenience method on the `DType` enum. TypeScript enums cannot have methods, so this would require a standalone helper function. Deferred as a convenience-only refactor touching 100+ call sites.
+
+### Minification-safe Class Identification
+
+Never use `constructor.name` or `ClassName.name` for logic. JavaScript minifiers rename class identifiers, so these values are unstable at runtime in minified builds.
+
+**Expression classes** — use `_constructor.key` (the stable `ExpressionKey` enum string declared as `static key` on every `Expression` subclass):
+
+```ts
+// Wrong — breaks when minified
+const typeName = func.constructor.name;
+map.get(SomeFuncExpr.name);
+
+// Correct — stable across minification
+const typeName = func._constructor.key;
+map.get(SomeFuncExpr.key);
+```
+
+**Dialect classes** — use `_constructor.DIALECT_NAME` (the stable string registered with the dialect registry):
+
+```ts
+// Wrong
+this.constructor.name.toLowerCase()
+
+// Correct
+this._constructor.DIALECT_NAME.toLowerCase()
+```
+
+**Serde** (`dump`/`load`) — built-in expression classes declare their own `static key`, so `dump` stores `_constructor.key` and `load` looks up by key. Custom expressions that inherit rather than declare their own `key` fall back to `constructor.name` (kept stable by `keepNames: true` in tsup).
